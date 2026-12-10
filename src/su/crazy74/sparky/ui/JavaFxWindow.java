@@ -88,6 +88,7 @@ abstract public class JavaFxWindow extends TopComponent {
 				if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
 					bindBridge(webEngine);
 					onPageLoaded(webEngine);
+          componentActivated();
 				}
 			});
 

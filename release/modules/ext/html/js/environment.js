@@ -180,3 +180,43 @@ function assignData(data, excludes) {
     $.fn.cslWindow.defaults = defaults;
 
 })(jQuery);
+
+(function (window) {
+  (function (window, jQuery, crazy74) {
+    'use strict';
+
+    function updateURI(rawPath) {
+      if (!rawPath || !rawPath.trim())
+        return '';
+
+      let path = rawPath.trim().replace(/\\/g, '/');
+      path = path.replace(/^file:\/\/\/?/i, '');
+      path = path.replaceAll(' ', '%20');
+
+      if (/^[a-zA-Z]:/.test(path)) {
+        path = '/' + path;
+      }
+      if (!path.startsWith('/')) {
+        path = '/' + path;
+      }
+      path = path.replaceAll('/~plugin', '~plugin');
+      path = path.replaceAll('/~project', '~project');
+      path = path.replaceAll('/~trainers', '~trainers');
+      path = path.replaceAll('/~user', '~user');
+      //console.log('path', path);
+
+      path =  'file://' + path;
+      //console.log('path', path);
+      path = path.replaceAll('file:///ide:/~', 'ide://~');
+      path = path.replaceAll('file:///ide:', 'ide:');
+      path = path.replaceAll('file:///system:', 'system:');
+      //console.log('path', path);
+      return path;
+    }
+    ;
+
+    window.Env = {};
+    window.Env.updateURI = updateURI;
+
+  })(window, window.jQuery, window.crazy74);
+})(typeof window !== "undefined" ? window : this);

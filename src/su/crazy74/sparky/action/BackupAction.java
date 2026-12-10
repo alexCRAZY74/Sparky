@@ -1,6 +1,5 @@
 package su.crazy74.sparky.action;
 
-import su.crazy74.sparky.core.AppHandler;
 import su.crazy74.sparky.core.LanguageHandler;
 import su.crazy74.sparky.core.BackupManager;
 import java.awt.event.ActionEvent;

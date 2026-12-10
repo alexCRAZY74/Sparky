@@ -18,6 +18,7 @@ public interface i_Session {
 	public Storage config();
 	public Storage info();
 	public void setTitle(String newTitle);
+	public void attachFileToChat(String fileURI);
 	public String getTtile();
 	public void setThread(Thread newThread);
 }

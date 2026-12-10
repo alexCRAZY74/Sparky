@@ -78,6 +78,18 @@ html, body {
   -webkit-mask-position: center;
   -webkit-mask-size: contain; }
 
+.csl74-icon-email {
+  display: inline-block;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 0.8em;
+  font-weight: bolder;
+  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale; }
+  .csl74-icon-email:before {
+    content: "@"; }
+
 /* Ссылка / URL */
 .csl74-icon-link {
   mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>');
@@ -218,8 +230,7 @@ html, body {
       color: var(--nb-edit-fg);
       border: none;
       border-bottom: 3px solid var(--nb-ui-border);
-      border-radius: 0px;
-      padding-bottom: calc(0.4em + 2px); }
+      border-radius: 0px; }
     .theme-netbeans jmnode.type-note {
       background-color: transparent;
       color: var(--nb-syntax-comment);
@@ -603,6 +614,9 @@ jmnode {
 /* Переменные datepicker: размеры */
 /* Переменные datepicker: шрифты */
 /* Переменные datepicker: прочее */
+:root {
+  --crazy74-datepicker-fontsize: $datepicker_FontSize; }
+
 .csl74-datepicker, .cls74-datepicker {
   position: absolute;
   z-index: 1050;
@@ -655,7 +669,7 @@ jmnode {
       font-size: 1rem;
       font-weight: normal;
       color: var(--nb-syntax-comment);
-      font-size: calc($datepicker_FontSize * 0.9);
+      font-size: calc(var(--crazy74-datepicker-fontsize) * 0.9);
       text-align: center;
       padding: 0.1rem 0.11rem; }
     .csl74-datepicker .csl74-datepicker-grid .csl74-datepicker-cell, .cls74-datepicker .csl74-datepicker-grid .csl74-datepicker-cell {
@@ -757,6 +771,44 @@ jmnode {
     content: "4️⃣"; }
   .em-num.em-5:before {
     content: "5️⃣"; }
+
+.csl-window-frame .csl-window-content {
+  background-color: var(--nb-edit-bg);
+  padding: 1.2em 1.44em; }
+  .csl-window-frame .csl-window-content .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.36em; }
+    .csl-window-frame .csl-window-content .form-group label {
+      font-size: 0.9em; }
+.csl-window-frame .csl74-prompt-content input {
+  min-width: 50vw; }
+.csl-window-frame .csl-window-header {
+  gap: 0.936em; }
+  .csl-window-frame .csl-window-header .csl-window-title {
+    padding: 0.72em 0.936em;
+    display: flex;
+    align-items: center;
+    gap: 0.62712em; }
+    .csl-window-frame .csl-window-header .csl-window-title .icon {
+      margin: 0; }
+  .csl-window-frame .csl-window-header .csl-window-close {
+    margin-right: 0.312em; }
+.csl-window-frame .csl-dialog-footer {
+  gap: 0.936em;
+  padding: 0.72em 0.936em; }
+  .csl-window-frame .csl-dialog-footer button {
+    padding: 0.4824em 0.62712em; }
+.csl-window-frame .speed-button, .csl-window-frame .tool-button, .csl-window-frame button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--nb-ui-bg);
+  color: var(--nb-ui-fg);
+  cursor: pointer;
+  border: 1px solid var(--nb-ui-border); }
+  .csl-window-frame .speed-button:hover, .csl-window-frame .tool-button:hover, .csl-window-frame button:hover {
+    background: var(--nb-ui-border); }
 
 /* редактор полей */
 .mm-node-fields-editor {
@@ -874,6 +926,11 @@ jmnode {
     gap: 0.2em; }
     .add-field-dialog-content .form-group label {
       font-size: 0.9em; }
+  .add-field-dialog-content .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(25vw, 1fr));
+    gap: 0.4em;
+    min-width: 50vw; }
   .add-field-dialog-content .mm-add-field-dialog {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(30vw, 1fr));

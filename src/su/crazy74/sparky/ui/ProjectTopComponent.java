@@ -113,6 +113,8 @@ public final class ProjectTopComponent extends JavaFxWindow {
 	}*/
 
 	public class ProjectJSBridge {
+    
+    protected Boolean backupCreated = false;
 
 		public void writeToConsole(String line) {
 			AppHandler.toConsole(line);
@@ -168,51 +170,32 @@ public final class ProjectTopComponent extends JavaFxWindow {
 				return res.toJson();
 			}
 			Storage form = Storage.fromJson(json);
-			return MindManager.Project(project).commandSet(form).toJson();
+      MindManager mmManager = MindManager.Project(project);
+      if (!this.backupCreated) {
+        this.backupCreated = true;
+        this.backupCreated = this.backupCreated && mmManager.nodes().getFileHandler().CreateBackup();
+        // конфиг пока что только вречную правится
+        //this.backupCreated = this.backupCreated && mmManager.config().getFileHandler().CreateBackup();
+      }
+			return mmManager.commandSet(form).toJson();
 		}
 
 		public String selectFile() {
-			return showFileChooser(javax.swing.JFileChooser.FILES_ONLY);
+      String result = FileHandler.showFileChooser(javax.swing.JFileChooser.FILES_ONLY, project.getHandler());
+      if (result != null && !result.isEmpty()) {
+        result = FileHandler.shortURI(result, project.getHandler());
+      }
+      return result;
 		}
 
 		public String selectFolder() {
-			return showFileChooser(javax.swing.JFileChooser.DIRECTORIES_ONLY);
+      String result = FileHandler.showFileChooser(javax.swing.JFileChooser.DIRECTORIES_ONLY, project.getHandler());
+      if (result != null && !result.isEmpty()) {
+        result = FileHandler.shortURI(result, project.getHandler());
+      }
+      return result;
 		}
 
-		private String showFileChooser(int mode) {
-			final String[] result = new String[]{""};
-			Runnable r = () -> {
-				javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
-				if (project != null && project.getFolder() != null) {
-					java.io.File projectDir = org.openide.filesystems.FileUtil.toFile(project.getFolder());
-					if (projectDir != null && projectDir.exists()) {
-						chooser.setCurrentDirectory(projectDir);
-					}
-				}
-				chooser.setFileSelectionMode(mode);
-				int returnVal = chooser.showOpenDialog(null);
-				if (returnVal == javax.swing.JFileChooser.APPROVE_OPTION) {
-					java.io.File file = chooser.getSelectedFile();
-					if (file != null) {
-						String uri = file.toURI().toString();
-						if (uri.startsWith("file:/") && !uri.startsWith("file:///")) {
-							uri = uri.replace("file:/", "file:///");
-						}
-						result[0] = uri;
-					}
-				}
-			};
-			if (javax.swing.SwingUtilities.isEventDispatchThread()) {
-				r.run();
-			} else {
-				try {
-					javax.swing.SwingUtilities.invokeAndWait(r);
-				} catch (Exception ex) {
-					Exceptions.printStackTrace(ex);
-				}
-			}
-			return result[0];
-		}
 	}
 
 	/**

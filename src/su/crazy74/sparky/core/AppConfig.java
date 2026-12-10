@@ -108,8 +108,8 @@ public class AppConfig {
 		SystemData.set("NetBeans/Editor/Syntax/Color/number", "#FF0000");
 		SystemData.set("NetBeans/Editor/Syntax/Color/type", "#20B2AA");
 
-		SystemData.set("Session/AlwaysSend/OpenTabs", true);
-		SystemData.set("Session/AlwaysSend/ProjectMapGuide", true);
+		SystemData.set("Session/AlwaysSend/OpenedTabs", true);
+		SystemData.set("Session/AlwaysSend/ProjectMapGuide", false);
 		SystemData.set("Session/AlwaysSend/ProjectInfo", true);
 		SystemData.set("Session/AlwaysSend/ProjectFileTree", false);
 	}

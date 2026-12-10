@@ -25,6 +25,15 @@ public class LanguageHandler {
     }
     return instance;
   }
+  
+  public static String Value(String path, String defaultValue) {
+    var that = getDefault();
+    return that.getStr(path, defaultValue);
+  }
+
+  public static String Value(String path) {
+    return Value(path, path);
+  }
 
   public void loadLanguage(String lang) {
     if (lang == null || lang.isBlank()) {

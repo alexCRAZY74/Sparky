@@ -16,9 +16,9 @@ public class AppHTML {
 			String filenameLive = baseName + "_live.html";
 
 			/*java.io.File chatFile = org.openide.modules.InstalledFileLocator.getDefault()
-							.locate("modules/ext/html/" + filenameBase, "crazy.module.german", false);*/
+							.locate("modules/ext/html/" + filenameBase, "su.crazy74.sparky", false);*/
 			File chatFile = org.openide.modules.InstalledFileLocator.getDefault()
-							.locate("html/" + filenameBase, "crazy.module.german", false);
+							.locate("html/" + filenameBase, "su.crazy74.sparky", false);
 			String errMsg;
 			if (chatFile == null || !chatFile.exists()) {
 				errMsg = "html/" + filenameBase + " not exists";
@@ -27,7 +27,7 @@ public class AppHTML {
 
 				// Пробуем альтернативный стандартный путь кластера NetBeans:
 				chatFile = org.openide.modules.InstalledFileLocator.getDefault()
-								.locate("modules/ext/html/" + filenameBase, "crazy.module.german", false);
+								.locate("modules/ext/html/" + filenameBase, "su.crazy74.sparky", false);
 			}
 			if (chatFile == null || !chatFile.exists()) {
 				errMsg = filenameBase + " not exists";

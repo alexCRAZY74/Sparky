@@ -13,7 +13,8 @@ import java.util.List;
 
 public class DebugEmulator implements i_RequestAI {
 
-	private String URL = "http://localhost:12717/index.php?class=GermanAI&method=QueryDebug";
+	//private String URL = "http://localhost:12717/index.php?class=GermanAI&method=QueryDebug";
+	private String URL = "http://localhost:17575/index.php?class=SparkyAI&method=QueryProcess";
 
 	public static i_RequestAI Construct(aiModelHandler model){
 		return new DebugEmulator();

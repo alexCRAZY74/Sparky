@@ -5,6 +5,7 @@ import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
 
 public class MindManager {
@@ -163,7 +164,7 @@ public class MindManager {
 			}
 
 			File configFile = new File(AppConfig.getConfigDir(), "map_" + this.rootGuid + ".json");
-			this.dlMapState = new DataLayer(configFile);
+			this.dlMapState = new DataLayer(configFile, this.hProject);
 			this.dlMapState.Load();
 		}
 		return this.dlMapState;
@@ -227,7 +228,7 @@ public class MindManager {
 				}
 			}
 			
-			this.dlMapConfig = new DataLayer(configFile);
+			this.dlMapConfig = new DataLayer(configFile, this.hProject);
 			this.dlMapConfig.Load();
 			if (this.dlMapConfig.isEmpty()) {
 				this.dlMapConfig.set(Storage.fromJson("{\"kanban_settings\": {\n" +
@@ -276,19 +277,25 @@ public class MindManager {
 		if (this.dlMapData == null) {
 			File pluginDir = FileUtil.toFile(this.hProject.getPluginDir());
 			File configFile = new File(pluginDir, "project_map.md");
-			this.dlMapData = new DataLayer(configFile);
+			this.dlMapData = new DataLayer(configFile, this.hProject);
 			//this.dlMapData.Load();
 		}
 		return this.dlMapData;
 	}
 
-	protected class DataLayer extends Storage {
+	public class DataLayer extends Storage {
 
 		protected File assignedFile = null;
+    protected i_GermanProject assignedProject = null;
 
-		public DataLayer(File file) {
+		public DataLayer(File file, i_GermanProject project) {
 			this.assignedFile = file;
+			this.assignedProject = project;
 		}
+    
+    public FileHandler getFileHandler(){
+      return FileHandler.Handler(this.assignedFile, this.assignedProject.getHandler());
+    }
 
 		public DataLayer Load() {
 			if (!this.assignedFile.exists()) {

@@ -22,6 +22,15 @@ const MapUiConfig = {
     modal_confirm: 'fa fa-question-circle',
     modal_prompt: 'fa fa-pencil'
 	},
+  fieldicons: {
+    'login': 'fa fa-bluetooth-b',
+    'pin-code': 'el el-barcode',
+    'api-key': 'el el-key',
+    'password': 'el el-qrcode',
+    'nick': 'el el-user',
+    'e-mail': 'csl74-icon-email',
+    'phone': 'mif-phone'
+  },
 
 	getText(key) {
 		return crazy74.lang.get('mindmap', key);
@@ -353,9 +362,10 @@ $.fn.fieldLinksEditor = function (nodeView, editor) {
 $.fn.fieldCustomEditor = function (fieldKey, nodeView) {
 	const rawVal = nodeView.buffer?.meta?.[fieldKey] ?? nodeView.node?.data?.data?.[fieldKey] ?? '';
 	const valStr = typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal);
+  const label = crazy74.lang.Value('mindmap','nodefields', fieldKey) || fieldKey;
 
 	const $block = $('<div>', { class: 'form-group mm-custom-field' }).appendTo(this);
-	$('<label>', { class: 'mm-custom-field-label' }).text(fieldKey).appendTo($block);
+	$('<label>', { class: 'mm-custom-field-label' }).text(label).appendTo($block);
 
 	const $input = $('<input>', {
 		type: 'text',
@@ -490,8 +500,42 @@ const addFieldDialog = function(TypeOffield, editor){
 	switch (TypeOffield) {
 		case FieldType.STRING:
 			(function addStringField() {
-				const $nameInput = formGroup('field_name', null, 'field_name').appendTo($body).find('input');
+        const customname_value = 'custom_field';
+        const $nameGrid = $('<div>',{class:'fields-grid'}).appendTo($body);
+        const $nameSelect = (function(){
+          const group = $('<div>', {class: 'form-group'}).appendTo($nameGrid);
+          $('<label>', { class: 'mm-field-label', text: crazy74.lang.get('mindmap', 'dataedit', 'field_name')}).appendTo(group);
+          const select = $('<select>').appendTo(group);
+          $('<option>',{value:customname_value}).text(customname_value).appendTo(select);
+          select.val(customname_value);
+          return select;
+        })();
+				const $nameInput = formGroup('field_name', null, 'field_name').appendTo($nameGrid).find('input');
 				const $valInput = formGroup('field_value', null, 'field_value').appendTo($body).find('input');
+        let namesList = [];
+        const listOfReg = crazy74.lang.Value('mindmap', 'nodefields');
+        if (typeof(listOfReg) == 'object') {
+          for (let key in listOfReg) {
+            namesList.push({
+              value: key, 
+              label: listOfReg[key], 
+              icon: MapUiConfig.fieldicons[key] || null
+            });
+          }
+          namesList.push('-');
+        }
+        namesList.push({value:customname_value, label:crazy74.lang.get('mindmap', 'dataedit', 'custom_field')});
+        $nameSelect.csl74Select({
+          items: namesList,
+          onSelect: function(val, item) {
+            if (val !== customname_value) {
+              $nameInput.val(val);
+              $valInput.focus().select();
+            } else {
+              $nameInput.focus().select();
+            }
+          }
+        });
 
 				onApply = function () {
 					const key = $nameInput.val().trim();
@@ -582,8 +626,9 @@ const addFieldDialog = function(TypeOffield, editor){
 		case FieldType.DATE_RANGE:
 			(function addDateRangeField() {
 				const existingDates = nodeView.buffer?.meta?.dates || nodeView.node?.data?.data?.dates || {};
-
-				const $startGroup = formGroup('field_date_start', 'csl74-icon csl74-icon-datetime', 'date_start').appendTo($body);
+        const $rangeGroup = $('<div>',{class:'fields-grid'}).appendTo($body);
+        
+				const $startGroup = formGroup('field_date_start', 'csl74-icon csl74-icon-datetime', 'date_start').appendTo($rangeGroup);
 				const $startInput = $startGroup.find('input');
 				if (existingDates.start) {
 					$startInput.val(existingDates.start);
@@ -592,7 +637,7 @@ const addFieldDialog = function(TypeOffield, editor){
 					timePicker: false
 				});
 
-				const $endGroup = formGroup('field_date_end', 'csl74-icon csl74-icon-datetime', 'date_end').appendTo($body);
+				const $endGroup = formGroup('field_date_end', 'csl74-icon csl74-icon-datetime', 'date_end').appendTo($rangeGroup);
 				const $endInput = $endGroup.find('input');
 				if (existingDates.end) {
 					$endInput.val(existingDates.end);
@@ -724,7 +769,7 @@ $.fn.fieldsEditor = function () {
 						at: 'top',
 						of: '#bottom-panel'
 					}
-				], {collision: 'flipfit', within: window}],
+				], {collision: 'flipfit', within: window}]
 		});
 
 		const $fieldspanel = $('<div>', { class: 'fields-editor-fields' });
@@ -1018,7 +1063,7 @@ const MapDialogs = {
 			let resultValue = null;
 			const winTitle = title || MapUiConfig.getText('modal_prompt_title');
 
-			const $body = $('<div>')
+			const $body = $('<div>', {class: 'form-group'})
 							.append($('<div>', {class: 'csl-dialog-text', text: message}));
 
 			const $input = $('<input>', {
@@ -1028,6 +1073,7 @@ const MapDialogs = {
 			}).appendTo($body);
 
 			const win = $.csl74Window({
+        customClass: 'csl74-prompt',
 				icon: MapUiConfig.icons['modal_prompt'] || false,
 				title: winTitle,
 				content: $body,

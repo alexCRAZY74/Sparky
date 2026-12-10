@@ -1,20 +1,3 @@
-jQuery.fn.chatAddToolButton = function(btnType, clickFn){
-	var button = $('<button>',{type: 'button'}).appendTo(this);
-	if (btnType == 'copy') {
-		button.html('<span class="mif-files-empty"></span>');
-	}
-	if (btnType == 'apply-edit') {
-		button.html('<span class="mif-download"></span>');
-	}
-	if (btnType == 'open-file') {
-		button.html('<span class="mif-folder-open"></span>');
-	}
-	button.attr('title', App.label('button',btnType));
-	if (typeof(clickFn) == 'function') {
-		button.on('click', clickFn);
-	}
-	return button;
-};
 
 function SysMessage(param){
 	var defaultData = {
@@ -81,6 +64,15 @@ function RequestHandler(param){
 			this.data.time = new Date();
 		}
 	}
+  if (typeof(param['attached-files']) == 'object') {
+    this.data['attached-files'] = param['attached-files'];
+    this.data.stages = [];
+    this.data.stages.push({
+      title: App.label('attach_files_stage'),
+      state: 'process',
+      needs: param['attached-files']
+    });
+  }
 	console.log('guid', this.data.guid);
 	this.Render();
 	console.info(this);
@@ -115,26 +107,6 @@ RequestHandler.prototype = {
 		this.data = $.extend(true, {}, this.data, incomingData);
 		this.Render();
 	},
-	Update1: function (param) {
-		if (typeof (param) === 'string') {
-			try {
-				this.data = $.extend(true, {}, this.data, JSON.parse(param));
-			} catch (err) {
-				this.data = $.extend(true, {}, this.data, {request: param});
-			}
-		}
-		if (typeof (param) === 'object') {
-			this.data = $.extend(true, {}, this.data, clone(param));
-		}
-		if (typeof (this.data.time) === 'string') {
-			try {
-				this.data.time = new Date(this.data.time);
-			} catch (err) {
-				this.data.time = new Date();
-			}
-		}
-		this.Render();
-	},
 	toJson: function(){
 		return JSON.stringify(this.data);
 	},
@@ -152,7 +124,11 @@ RequestHandler.prototype = {
 			block = $('<div>',{id:data.guid, class: 'question-n-answer'}).appendTo('#content');
 			var req = $('<div>', {class: 'request'}).appendTo(block);
 			$('<div>', {class: 'time'}).SmartTime(data.time).appendTo(req);
-			$('<div>', {class: 'query'}).appendTo(req);
+			var $query = $('<div>', {class: 'query'}).appendTo(req);
+      if (typeof(data['attached-files']) == 'object') {
+        var attached = $('<div>', {class: 'files-container'}).appendTo(req);
+        FilesContainer.Render(attached, data['attached-files']);
+      }
 			//this.writeToConsole('time: '+typeof(data.time), data.time);
 		}
 		block.find('.request .time').SmartTime(data.time);
@@ -254,6 +230,21 @@ RequestHandler.prototype = {
 
 					};
 					toolbar.chatAddToolButton('copy', doCopy);
+          if (window?.Backend?.saveSession) {
+            let saveButton = $('#save-session');
+            if (saveButton.exists()){
+              saveButton.appendTo(toolbar);
+            } else {
+              toolbar.chatAddToolButton('save_session', function(){
+                try {
+                  //window.Backend.writeToConsole('call saveSession');
+                  window.Backend.saveSession();
+                } catch (e) {
+                  window.Backend.writeToConsole('saveSession. Ошибка: ' + e.message);
+                }
+              }).attr('id','save-session');
+            }
+          }
 				}
 			}());
 		}
@@ -321,27 +312,145 @@ RequestHandler.prototype = {
 		console.groupEnd();
 	}
 };
+
+function FilesContainer(){
+  this.list = [];
+  this.addFile = (value) => {
+    if (this.list.indexOf(value) >= 0) {
+      return false;
+    }
+    this.list.push(value);
+    this.Render();
+    return true;
+  };
+}
+FilesContainer.Render = function(el, list){
+  for (let i in list) {
+    const trimed = list[i].replaceAll('file:///','').replaceAll('file://','');
+    const div = $('<div>',{class:'file-item', 'data-file': list[i]}).appendTo(el);
+    $('<span>',{class:'mif-file-code'}).appendTo(div);
+    $('<span>',{
+      title: list[i],
+      text: crazy74.string.strcut(trimed, 40)
+    }).appendTo(div);
+    div.chatAddToolButton('btn_remove');
+  }
+};
+FilesContainer.prototype.init = function(element){
+  this.$element = element;
+  if (this.exists()) {
+    this.$element.removeClass('hidden');
+  } else {
+    this.$element.addClass('hidden');
+  }
+  this.$element.on('click', 'button', function(e){
+    const file = $(e.currentTarget).closest('[data-file]').attr('data-file');
+    if (typeof(file) == 'string') {
+      delete(this.list[this.list.indexOf(file)]);
+      this.Render();
+    }
+  }.bind(this));
+};
+/*FilesContainer.prototype.addFile = function(value){
+  if (this.list.indexOf(value) >= 0) {
+    return false;
+  }
+  this.list.push(value);
+  this.Render();
+  return true;
+};*/
+FilesContainer.prototype.get = function(){
+  return this.list;
+};
+FilesContainer.prototype.clear = function(){
+  this.list = [];
+  this.Render();
+};
+FilesContainer.prototype.exists = function(){
+  return this.list.length > 0;
+};
+FilesContainer.prototype.Render = function(){
+  if (typeof(this.$element) == 'undefined') {
+    return;
+  }
+  if (this.exists()) {
+    this.$element.removeClass('hidden');
+  } else {
+    this.$element.addClass('hidden');
+  }
+  this.$element.empty();
+  if (!this.exists()) {
+    return;
+  }
+  FilesContainer.Render(this.$element, this.list);
+};
+
 function MainHandler(){
+  const that = this;
+  this.files = new FilesContainer();
 	$('body').empty();
+  $('body').addClass('cls74-control');
 	var $header = $('<div>',{class:'header cls74-control'}).appendTo('body');
-	$('<div>',{class:'content', id:'banner'}).appendTo('body');
-	$('<div>').appendTo('#banner');
-	const p_Info = $('<div>').appendTo('#banner');
-	$('<div>',{id:'sparky-face'}).appendTo(p_Info);
-	$('<div>',{id:'plugin-name'}).text(crazy74.lang.get('plugin','name')).appendTo(p_Info);
-	$('<div>',{id:'plugin-version'}).text(crazy74.lang.get('plugin','version')).appendTo(p_Info);
-	$('<div>',{id:'plugin-note'}).text(crazy74.lang.get('plugin','note')).appendTo(p_Info);
-	$('<div>',{class:'content', id:'content'}).appendTo('body');
+  ( (crazy74) => {
+    $('<div>',{class:'content', id:'banner'}).appendTo('body');
+    $('<div>').appendTo('#banner');
+    const p_Info = $('<div>').appendTo('#banner');
+    $('<div>',{id:'sparky-face'}).appendTo(p_Info);
+    $('<div>',{id:'plugin-name'}).text(crazy74.lang.get('plugin','name')).appendTo(p_Info);
+    $('<div>',{id:'plugin-version'}).text(crazy74.lang.get('plugin','version')).appendTo(p_Info);
+    $('<div>',{id:'plugin-note'}).text(crazy74.lang.get('plugin','note')).appendTo(p_Info);
+    const copyright = $('<div>',{id:'plugin-copyright'}).appendTo(p_Info);
+    $('<span>',{
+      class: 'fa fa-copyright',
+      style:"-webkit-transform: scaleX(-1); -moz-transform: scaleX(-1); -o-transform: scaleX(-1); -khtml-transform: scaleX(-1); -ms-transform: scaleX(-1); transform: scaleX(-1); display: inline-block;",
+    }).appendTo(copyright);
+    $('<span>',{
+      html: 'Copyleft. <a href="https://alexcrazy74.github.io/Me/">AlexCRAZY74</a>. 2026'
+    }).appendTo(copyright);
+    const youtube = $('<a>',{
+      class: 'link-btn',
+      href: 'https://www.youtube.com/@alexcrazy745'
+    }).appendTo(copyright);
+    $('<span>',{
+      class: 'link-icon fa fa-youtube',
+    }).appendTo(youtube);
+    $('<span>',{
+      'class': 'meta',
+      text: '@alexcrazy745'
+    }).appendTo(youtube);
+	})(crazy74);
+  $('<div>',{class:'content', id:'content'}).appendTo('body');
+  ( () => {
+    $('body').on('click', 'a', function(e){
+      e.preventDefault(); 
+      that.openURI($(this).attr('href'));
+    });
+    const activatorSender = window?.Backend?.setMeActive;
+    if (typeof(activatorSender) == 'function') {
+      activatorSender.call(window.Backend);
+      $('body').on('click', activatorSender.bind(window.Backend));
+      $('body').on('focus', 'input', activatorSender);
+      $('body').on('focus', 'textarea', activatorSender);
+    }
+	})();
 	(this.MakeHeader = () => {
 		$('<div>',{id:'header-projectdata-anchor'}).appendTo($header);
 		$('<div>',{id:'header-selectmodel-anchor'}).appendTo($header);
 		this.getProjectData(function(data){
-			$('<div>').text('Проект: `' + data.display_name + '` | ' + data.folder).insertBefore('#header-projectdata-anchor');
+      if (!data?.folder) return;
+      const infoBlock = $('<div>',{class: 'project-info'}).insertBefore('#header-projectdata-anchor');
+      if (data.display_name) {
+        $('<span>', {text: data.display_name}).appendTo(infoBlock);
+      }
+      if (data.folder) {
+        if (data.display_name) {
+          $('<span>', {text: '|'}).appendTo(infoBlock);
+        }
+        $('<span>', {title: data.folder, text: crazy74.string.strcut(data.folder,40)}).appendTo(infoBlock);
+      }
 			$('#header-projectdata-anchor').destroy();
 		});
 		this.getModelsList(function(data){
-      console.clear();
-      console.log(data);
 			$('<select>',{id:'model-select', class:'form-control'}).insertBefore('#header-selectmodel-anchor');
 			for (var key in data.list) {
 				$('<option>',{value:key}).html(data.list[key]).appendTo('#model-select');
@@ -369,6 +478,7 @@ function MainHandler(){
 	(this.MakeFooter = () => {
 		var $footer = $('<div>', {class: 'footer'}).appendTo('body');
 		var $inputBlock = $('<div>',{class:'flex-column'}).appendTo($footer);
+    this.files.init($('<div>',{class:'files-container'}).insertBefore($footer));
 		$('<textarea>', {id: 'query-text', placeholder:App.label('query-text')}).appendTo($inputBlock);
 		$('#query-text').on('keydown', function (e) {
 			//this.writeToConsole('keydown: '+JSON.stringify({key:e.key,ctrlKey:e.ctrlKey,metaKey:e.metaKey}));
@@ -402,7 +512,9 @@ function MainHandler(){
 		$('<button>', {id: 'send-button', type: 'button', title: App.label('button','send')}).html('▶').prop('disabled', true).appendTo($toolsBlock);
 		var $toolsBlock1 = $('<div>',{class:'flex-row stretch'}).appendTo($toolsBlock);
 		$('<button>', {id: 'stop-button', type: 'button', title: App.label('button','stop')}).html('■').appendTo($toolsBlock1);
+		$('<button>', {id: 'attach-button', type: 'button', title: App.label('button','attach-file')}).appendTo($toolsBlock1).append($('<span>',{class:'mif-attachment'}));
 		$('<button>', {id: 'retry-button', type: 'button', title: App.label('button','retry')}).html('↺').prop('disabled', true).appendTo($toolsBlock1);
+    $('#attach-button').chatFileSelect(this.files);
 		$('#retry-button').on('click', function(e){
 			e.preventDefault();
 			try {
@@ -415,19 +527,26 @@ function MainHandler(){
 		}.bind(this));
 		function SendQuery(control) {
 			$('#banner').destroy();
+      $('#attach-button').prop('disabled', true);
 			var postData = {
 				request: control.val(),
 				'ai-model': $('#model-select').val()
 			};
+      if (this.files.exists()) {
+        postData['attached-files'] = this.files.get();
+      }
 			var handler = new RequestHandler(postData);
+			//console.info('postData', postData);
 			//console.info('handler', handler);
 			//console.log(JSON.stringify(handler.data));
 			try {
 				this.requestToAPI(handler.toJson());
 				$('#retry-button').prop('disabled', false);
+				$('#attach-button').prop('disabled', false);
 			} catch (err) {
 				this.sysError(err.toString());
 			}
+      this.files.clear();
 			control.val('').trigger('change');
 			//handler.Update({waitAnswer:true});
 		}
@@ -666,6 +785,18 @@ MainHandler.prototype = {
 	writeToConsole: function(){
 		window.Backend.writeToConsole.apply(window.Backend, arguments);
 	},
+  attachFile: function(...args) {
+    const handler = this?.files?.addFile;
+    if (typeof(handler) == 'function') {
+      handler(...args);
+    }
+  },
+  openURI: function(...args) {
+    const handler = window?.Backend?.openURI;
+    if (typeof(handler) == 'function') {
+      handler.call(window.Backend, ...args);
+    }
+  },
 	getGUID: function () {
 		return $.getGUID();
 	},
@@ -808,6 +939,18 @@ function RendererCodeDiffPatch(uri, start, end, rawPatch) {
 		args.unshift('chat');
 		return crazy74.lang.get.apply(crazy74.lang, args);
 	};
+  window.App.selectFile = function (callback) {
+    let result = false;
+    try {
+      result = window.Backend.selectFile();
+    } catch (e) {
+      console.error(e);
+      window.Backend.writeToConsole('selectFile. Ошибка: ' + e.message);
+    }
+    if (typeof(result) == 'string' && result.trim().length > 0 && typeof (callback) == 'function') {
+      callback.call(this, result.trim());
+    }
+  };
 })(typeof window !== 'undefined' ? window : this);
 
 $(document).on('startWork', function () {

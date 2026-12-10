@@ -43,9 +43,9 @@ public class BackupManager {
 		return null;
 	}
 
-	public void Backup(FileObject sourceFile) {
+	public Boolean Backup(FileObject sourceFile) {
 		if (sourceFile == null || this.hProject == null || this.hProject.getFolder() == null) {
-			return;
+			return false;
 		}
 
 		AppHandler.toConsole("Запуск бэкапа для файла: " + sourceFile.getNameExt());
@@ -53,13 +53,13 @@ public class BackupManager {
 		String relativePath = FileUtil.getRelativePath(this.hProject.getFolder(), sourceFile);
 		if (relativePath == null) {
 			AppHandler.toConsole("   [Ошибка] Не удалось вычислить относительный путь для: " + sourceFile.getPath());
-			return;
+			return false;
 		}
 
 		FileObject backupRoot = this.getFolder();
 		if (backupRoot == null) {
 			AppHandler.toConsole("   [Ошибка] Папка бэкапов недоступна.");
-			return;
+			return false;
 		}
 
 		try {
@@ -83,10 +83,12 @@ public class BackupManager {
 			FileObject backupFile = sourceFile.copy(targetFolder, backupName, backupExt);
 
 			AppHandler.toConsole("   [Успешно] Бэкап создан: " + FileUtil.getRelativePath(backupRoot, backupFile));
+      return true;
 
 		} catch (IOException ex) {
 			AppHandler.toConsole("   [Ошибка] Не удалось скопировать файл: " + ex.getMessage());
 			Exceptions.printStackTrace(ex);
+      return false;
 		}
 	}
 }

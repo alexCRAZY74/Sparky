@@ -3,7 +3,9 @@
     "new_chat": "Чат с Искрой",
     "project_map": "Карта проекта",
     "backup": "Создать sparky-бэкап",
-    "options": "Настройки"
+    "attach_to_chat": "Прикрепить к чату",
+    "options": "Файл настроек",
+    "options_folder": "Папка плагина"
   },
 	"plugin":{
 		"version": "0.0.0",
@@ -56,6 +58,10 @@
 			"pcs": ["штука", "штуки", "штук"]
 		}
 	},
+  "errors": {
+    "no_ai_model": "Модель неопределена",
+    "no_answer_text": "Искра: Ошибка генерации. Модель завершила цикл, но прислала пустой ответ. Пожалуйста, сбрось контекст чата."
+  },
 	"chat": {
 		"query-text": "Писать сюда",
 		"user-interrupted": "Прервано пользователем",
@@ -66,9 +72,24 @@
 			"copy": "Копировать в буфер",
 			"apply-edit": "Применить правку",
 			"open-file": "Открыть файл",
+			"attach-file": "Прикрепить файл",
 			"roll-down": "Развернуть",
-			"roll-up": "Свернуть"
-		}
+			"roll-up": "Свернуть",
+      "btn_enter_manually": "Ввести вручную",
+      "btn_remove": "Удалить",
+      "btn_ok": "Подтвердить",
+      "btn_cancel": "Отменить",
+      "save_session": "Сохранить чат в json-файл"
+		},
+    "modal_attach": {
+      "title": "Прикрепить файл",
+      "input_label": "Файл",
+      "input_placeholder": "только для чтения, жми кнопки"
+    },
+		"modal_alert_title": "Уведомление",
+		"modal_prompt_title": "Ввод данных",
+		"modal_confirm_title": "Подтверждение",
+    "attach_files_stage": "Передача прикрепленных файлов"
 	},
 	"mindmap": {
 		"button": {
@@ -108,6 +129,7 @@
 			"field_name": "Имя поля",
 			"field_value": "Значение",
 			"field_date": "Дата",
+			"custom_field": "Произвольное",
 			"field_datetime": "Дата и время",
 			"field_date_start": "Дата начала",
 			"field_date_end": "Дата окончания",
@@ -115,6 +137,16 @@
 			"remove_link_confirm": "Действительно хотите удалить ссылку?",
 			"reserved_field_name": "Имя поля зарезервировано"
 		},
+    "nodefields": {
+      "phone": "Телефон",
+      "telegram": "Telegram",
+      "e-mail": "Электронная почта",
+      "nick": "Ник",
+      "pin-code": "Пинкод",
+      "api-key": "api-key",
+      "login": "Логин",
+      "password": "Пароль"
+    },
     "default_node_text": "Новый узел",
 		"note_icon_caption": "Заметка",
 		"modal_alert_title": "Уведомление",

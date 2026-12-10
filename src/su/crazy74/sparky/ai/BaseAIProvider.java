@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import su.crazy74.sparky.core.AppConfig;
 
 
 public abstract class BaseAIProvider implements i_RequestAI {
@@ -75,14 +76,14 @@ public abstract class BaseAIProvider implements i_RequestAI {
 				requestBuilder.header("Authorization", "Bearer " + apiKey);
 			}
 
-			AppHandler.toConsole(providerName + " send ");
+			//AppHandler.toConsole(providerName + " send ");
 			// Отправляем запрос и получаем ответ в виде массива байт
 			HttpResponse<byte[]> response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofByteArray());
 			String body = "";
 
 			// Проверяем, пожал ли сервер ответ в gzip
 			String encoding = response.headers().firstValue("Content-Encoding").orElse("");
-			AppHandler.toConsole(providerName + " encoding: " + encoding);
+			//AppHandler.toConsole(providerName + " encoding: " + encoding);
 
 			if ("gzip".equalsIgnoreCase(encoding)) {
 				// Распаковываем стандартным встроенным GZIPInputStream из java.util.zip
@@ -151,7 +152,7 @@ public abstract class BaseAIProvider implements i_RequestAI {
 			}
 
 			Storage responseData = Storage.fromJson(body);
-			AppHandler.toConsole(providerName + " responseData ");
+			//AppHandler.toConsole(providerName + " responseData ");
 
 			String aiText = extractAiText(responseData);
 			if (aiText == null) {
@@ -160,9 +161,9 @@ public abstract class BaseAIProvider implements i_RequestAI {
 
 			// ИЗОЛИРУЕМ ПАРСИНГ: оборачиваем в отдельный try-catch, чтобы защитить поток от залипания
 			try {
-				AppHandler.toConsole(providerName + " попытка парсинга SessionNode...");
+				//AppHandler.toConsole(providerName + " попытка парсинга SessionNode...");
 				result = SessionNode.unsafeParseJson(aiText.trim());
-				AppHandler.toConsole(providerName + " SessionNode успешно распарсен.");
+				//AppHandler.toConsole(providerName + " SessionNode успешно распарсен.");
 			} catch (Exception parseEx) {
 				AppHandler.toConsole(providerName + " КРИТИЧЕСКАЯ ОШИБКА ПАРСИНГА SessionNode: " + parseEx.getMessage());
 				// Если метод изнутри вешается/падает — не ломаем UI, а аккуратно пихаем текст как ответ
@@ -236,11 +237,13 @@ public abstract class BaseAIProvider implements i_RequestAI {
 
 	private void writeDebugLog(String status, String url, String payload, String response) {
 		try {
-			java.io.File logFile = new java.io.File(".sparky/api_debug.log");
+			/*java.io.File logFile = new java.io.File(".sparky/api_debug.log");
 			java.io.File parent = logFile.getParentFile();
 			if (parent != null && !parent.exists()) {
 				parent.mkdirs();
-			}
+			}*/
+			java.io.File logFile = new java.io.File(AppConfig.getConfigDir(), "api_debug.log");
+      //AppHandler.toConsole("writeDebugLog: " + logFile.toURI());
 
 			java.time.LocalDateTime now = java.time.LocalDateTime.now();
 			StringBuilder logEntry = new StringBuilder();

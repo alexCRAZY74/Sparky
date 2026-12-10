@@ -67,6 +67,22 @@ html, body {
 #endspace {
   height: 0.4em; }
 
+.hidden {
+  display: none; }
+
+a {
+  color: var(--nb-syntax-keyword);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--nb-syntax-keyword); }
+  a:active, a:visited {
+    color: var(--nb-syntax-keyword); }
+  a:hover {
+    color: var(--nb-syntax-number);
+    border-bottom-color: var(--nb-syntax-number); }
+
+htnl, body {
+  font-size: var(--nb-ui-font-size); }
+
 body {
   display: flex;
   flex-direction: column;
@@ -158,6 +174,11 @@ body {
   #banner #plugin-version {
     margin-top: 0.2rem;
     font-size: 0.9rem; }
+  #banner #plugin-copyright {
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem; }
   #banner #plugin-note {
     margin-top: 0.6rem;
     margin-bottom: 0.8rem;
@@ -165,6 +186,27 @@ body {
     font-style: italic; }
   #banner + .content {
     display: none; }
+  #banner .link-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.4em 0.8em;
+    background: var(--nb-ui-panel);
+    border: 1px solid var(--nb-ui-border);
+    border-radius: 5px;
+    color: var(--nb-ui-fg);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.98rem; }
+    #banner .link-btn:hover {
+      border-color: var(--nb-ui-fg);
+      background: var(--nb-ui-active); }
+    #banner .link-btn .link-icon {
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 32px; }
+    #banner .link-btn .meta {
+      font-size: 1.1em; }
 
 code, pre, input, textarea, select, .csl74-select {
   font-family: "Google Sans", "Consolas", "Monaco", monospace;
@@ -173,6 +215,9 @@ code, pre, input, textarea, select, .csl74-select {
 p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
   margin-bottom: 0;
   margin-top: 0.24em; }
+
+.csl-window-frame {
+  font-size: 1rem; }
 
 /* Базовый класс для иконок меню */
 .csl74-icon {
@@ -187,6 +232,18 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center;
   -webkit-mask-size: contain; }
+
+.csl74-icon-email {
+  display: inline-block;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 0.8em;
+  font-weight: bolder;
+  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale; }
+  .csl74-icon-email:before {
+    content: "@"; }
 
 /* Ссылка / URL */
 .csl74-icon-link {
@@ -561,6 +618,9 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
       padding: 0.4em 0.8em; }
       .question-n-answer .toolbar button:not(:last-child) {
         border-right: none; }
+      .question-n-answer .toolbar button:hover {
+        color: var(--nb-edit-bg);
+        background: var(--nb-edit-fg); }
   .question-n-answer .model-ver-info {
     font-size: 0.8em;
     margin-top: 5px;
@@ -741,6 +801,59 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
           max-height: 6em; }
     .question-n-answer .text .patch-code .toolbar, .question-n-answer .text .patch-card .toolbar {
       margin: 0 !important; }
+  .question-n-answer .files-container {
+    padding: 5px 8px;
+    gap: 4px;
+    border-right: 1px solid var(--nb-syntax-string);
+    border-bottom: 1px solid var(--nb-syntax-string); }
+    .question-n-answer .files-container .file-item {
+      background: var(--nb-ui-bg); }
+      .question-n-answer .files-container .file-item button {
+        display: none; }
+
+.csl-window-frame .csl-window-content {
+  background-color: var(--nb-edit-bg);
+  padding: 1.2em 1.44em; }
+  .csl-window-frame .csl-window-content .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.36em; }
+    .csl-window-frame .csl-window-content .form-group label {
+      font-size: 0.9em; }
+.csl-window-frame .csl74-prompt-content input {
+  min-width: 50vw; }
+.csl-window-frame .csl-window-header {
+  gap: 0.936em; }
+  .csl-window-frame .csl-window-header .csl-window-title {
+    padding: 0.72em 0.936em;
+    display: flex;
+    align-items: center;
+    gap: 0.62712em; }
+    .csl-window-frame .csl-window-header .csl-window-title .icon {
+      margin: 0; }
+  .csl-window-frame .csl-window-header .csl-window-close {
+    margin-right: 0.312em; }
+.csl-window-frame .csl-dialog-footer {
+  gap: 0.936em;
+  padding: 0.72em 0.936em; }
+  .csl-window-frame .csl-dialog-footer button {
+    padding: 0.4824em 0.62712em; }
+.csl-window-frame .speed-button, .csl-window-frame .tool-button, .csl-window-frame button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--nb-ui-bg);
+  color: var(--nb-ui-fg);
+  cursor: pointer;
+  border: 1px solid var(--nb-ui-border); }
+  .csl-window-frame .speed-button:hover, .csl-window-frame .tool-button:hover, .csl-window-frame button:hover {
+    background: var(--nb-ui-border); }
+
+.csl-window-frame {
+  padding: 0;
+  background: var(--nb-ui-bg); }
+  .csl-window-frame.modal-attach {
+    min-width: 50vw; }
 
 .header {
   display: flex;
@@ -748,6 +861,12 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
   align-items: stretch;
   justify-content: space-between;
   gap: 0.8em; }
+  .header .project-info {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5em; }
 
 .csl74-select:hover {
   background: var(--nb-edit-bg);
@@ -790,5 +909,21 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
 
 body.wait-answer #send-button, body:not(.wait-answer) #stop-button, body.wait-answer #retry-button {
   opacity: 0.4; }
+
+.files-container {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap; }
+  .files-container .file-item {
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 8px;
+    background: var(--nb-edit-bg);
+    gap: 4px;
+    font-size: 0.8em; }
+    .files-container .file-item button {
+      cursor: pointer;
+      margin-left: 3px; }
 
 /*# sourceMappingURL=chat.css.map */

@@ -124,54 +124,6 @@ public class StoredNotes {
 		return this;
 	}
 
-	@SuppressWarnings("unchecked")
-	public StoredNotes Update_old(Storage newData) {
-		if (newData == null) {
-			return this;
-		}
-		// Достаем карту новых данных
-		java.util.Map<String, Object> updates = (java.util.Map<String, Object>) newData.get("");
-		String now = new java.text.SimpleDateFormat("dd.MM.yyyy, HH:mm:ss").format(new java.util.Date());
-
-		for (String key : updates.keySet()) {
-			// Не логгируем изменения в самом разделе истории
-			if (key.equals("changes")) {
-				continue;
-			}
-
-			Object newValue = updates.get(key);
-
-			// Если ключ уже существует и значение изменилось — пишем в историю
-			if (Data.Exists(key)) {
-				Object oldValue = Data.get(key);
-
-				// Сравниваем, чтобы не плодить одинаковые записи в истории
-				if (oldValue != null && !oldValue.equals(newValue)) {
-
-					// Формируем структуру по твоему ТЗ[cite: 3]
-					Storage historyEntry = new Storage();
-					historyEntry.set("stored", now);
-					historyEntry.set("previous_value", oldValue);
-
-					// Путь в Storage: changes/имя_ключа (автоматически создаст список)
-					String historyPath = "changes/" + key;
-
-					java.util.List<Object> historyList = (java.util.List<Object>) Data.get(historyPath);
-					if (historyList == null) {
-						historyList = new java.util.ArrayList<>();
-					}
-
-					historyList.add(historyEntry.get());
-					Data.set(historyPath, historyList);
-				}
-			}
-
-			// Обновляем основное значение ключа
-			Data.set(key, newValue);
-		}
-		return this;
-	}
-
 	public static void Update(FileObject source, Storage newData) {
 		StoredNotes instance = new StoredNotes(source);
 		instance.Load().Update(newData).Save();

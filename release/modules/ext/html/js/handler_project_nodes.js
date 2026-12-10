@@ -15,7 +15,7 @@ class BaseNodeView {
 	}
 
 	static decorate(node, nodeElement) {
-		console.clear();
+		//console.clear();
 		const meta = node.data.data;
 		console.info(meta);
 		const originalText = node.topic;
@@ -169,6 +169,22 @@ class BaseNodeView {
 									'class': 'mif-link'
 								})).appendTo(markersBlock());
 			}
+      if (typeof(meta) == 'object') {
+        for (let key in meta) {
+          const iconClass = MapUiConfig.fieldicons[key] || false;
+          if (iconClass) {
+            $('<span>', {
+									'class': iconClass,
+                  'title': (()=>{
+                    if (typeof(meta[key]) == 'string') {
+                      return key + ': ' + meta[key];
+                    }
+                    return key + ': ' + typeof(meta[key]);
+                  })()
+								}).appendTo(markersBlock());
+          }
+        }
+      }
 		})();
 
 	}

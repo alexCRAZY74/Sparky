@@ -13,12 +13,14 @@ import org.openide.modules.Places;
 import org.openide.util.Exceptions;
 import org.openide.windows.IOProvider;
 import org.openide.windows.InputOutput;
+import su.crazy74.sparky.interfaces.i_Session;
 
 public class AppHandler {
 
 	private static AppHandler Instance;
 	private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 	private Map<String, Object> configMap;
+  private static i_Session activeChat;
 
 	public AppHandler() {
 		javafx.application.Platform.setImplicitExit(false);
@@ -29,6 +31,14 @@ public class AppHandler {
 		}
 		return Instance;
 	}
+  
+  public static void setActiveChat(i_Session session){
+    activeChat = session;
+  }
+  
+  public static i_Session getActiveChat(){
+    return activeChat;
+  }
 
 	// Загрузка данных из JSON в Map (Dictionary)
 	public Map<String, Object> getConfig() {
