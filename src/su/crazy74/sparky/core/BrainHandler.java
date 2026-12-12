@@ -343,21 +343,18 @@ public class BrainHandler {
     if (ph == null || ph.getFolder() == null) {
       return;
     }
-    //FileObject fo = ph.getFolder().getFileObject(".german/trainers.json");
     File file = FileUtil.toFile(ph.getTrainersFile());
-    try {
-      String content = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8");
-    } catch (IOException e) {
+    if (file == null || !file.exists()) {
       return;
     }
     List<Map> list;
     try {
       Gson gson = new GsonBuilder().setPrettyPrinting().create();
-      String json = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8");
+      String json = java.nio.file.Files.readString(file.toPath(), java.nio.charset.StandardCharsets.UTF_8);
       list = gson.fromJson(json, new TypeToken<List<Map>>() {
       }.getType());
     } catch (Exception e) {
-      AppHandler.toConsole(e.toString());
+      AppHandler.toConsole("CheckTrainers: ошибка парсинга " + file.getName() + " (" + file.getPath() + "): " + e.getMessage());
       return;
     }
     //AppHandler.toConsole("list: " + list);
@@ -495,8 +492,12 @@ public class BrainHandler {
       if (this.ahModel == null) {
         throw new Exception(LanguageHandler.Value("errors/no_ai_model"));
       }
+      String chatTitle = (this.ahSession != null && this.ahSession.info() != null) ? this.ahSession.info().getStr("tab-title") : "";
+      String modelName = (this.ahModel != null) ? String.valueOf(this.ahModel.config("model")) : "";
+      AppHandler.toConsole(java.time.LocalTime.now() + " send " + chatTitle + " [" + modelName + "]");
       i_RequestAI API = this.ahModel.getAPI();
       this.answerData = API.Request(data);
+      AppHandler.toConsole(java.time.LocalTime.now() + " receive " + chatTitle + " [" + modelName + "]");
       return this;
     }
 

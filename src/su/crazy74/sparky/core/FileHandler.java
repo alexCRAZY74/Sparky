@@ -1,7 +1,10 @@
 package su.crazy74.sparky.core;
 
+import java.awt.Desktop;
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import org.netbeans.api.project.FileOwnerQuery;
 import org.netbeans.api.project.Project;
 import org.openide.filesystems.FileUtil;
@@ -24,6 +27,18 @@ public class FileHandler {
     instance.hProject = project;
     instance.sourceFile = FileUtil.toFileObject(file);
     return instance;
+  }
+
+  public FileObject getFileObject() {
+    return this.sourceFile;
+  }
+
+  public File getFile() {
+    FileObject fo = this.getFileObject();
+    if (fo != null) {
+      return FileUtil.toFile(fo);
+    }
+    return null;
   }
 
   public static FileHandler fromURI(Storage form, ProjectHandler defaultProject) {
@@ -149,7 +164,8 @@ public class FileHandler {
         if (netbeansProject == null) {
           if (defaultProject != null) {
             instance.hProject = defaultProject;
-          } /*else {
+          }
+          /*else {
             instance.errorMessage = "Безопасный патч заблокирован: файл не входит ни в один открытый проект NetBeans.";
             return instance;
           }*/
@@ -330,6 +346,46 @@ public class FileHandler {
     }
 
     return result;
+  }
+  
+  public static void openURI(String UriStr) throws URISyntaxException  {
+    openURI(UriStr, null);
+  }
+
+  public static void openURI(String UriStr, i_GermanProject project) throws URISyntaxException {
+    if (UriStr.toLowerCase().startsWith("file:")) {
+      FileHandler hFile = FileHandler.fromURI(UriStr, (ProjectHandler) project);
+      if (hFile != null) {
+        hFile.Open();
+      }
+    } else {
+      if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+        try {
+          java.net.URI uri = new java.net.URI(UriStr);
+          Desktop.getDesktop().browse(uri);
+        } catch (IOException ex) {
+          Exceptions.printStackTrace(ex);
+        }
+      }
+    }
+  }
+
+  public boolean Open() {
+    File file = this.getFile();
+    if (file != null) {
+      if (file.isDirectory() && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+        try {
+          Desktop.getDesktop().open(file);
+          return true;
+        } catch (IOException ex) {
+          Exceptions.printStackTrace(ex);
+          return false;
+        }
+      } else {
+        return this.openAtOffset(0);
+      }
+    }
+    return false;
   }
 
   public boolean openAtOffset(int offset) {

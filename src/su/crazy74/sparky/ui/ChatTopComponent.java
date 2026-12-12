@@ -247,11 +247,14 @@ public final class ChatTopComponent extends JavaFxWindow {
       this.CurrentNode.Remove("error");
       this.CurrentNode.Remove("message");
       this.CurrentNode.Remove("interrupted");
+      this.CurrentNode.Remove("retry_count");
+      this.CurrentNode.Remove("system");
       this.CurrentNode.set("waitAnswer", true);
       if (form != null && form.getStr("ai-model") != null) {
         this.CurrentNode.set("ai-model", form.getStr("ai-model"));
       }
       this.CurrentNode.set("time", java.time.Instant.now().toString());
+      AppHandler.toConsole("RetryCurrent: " + this.CurrentNode.toFmtJson());
 
       this.UpdateNodeUI(this.CurrentNode);
 
@@ -560,28 +563,7 @@ public final class ChatTopComponent extends JavaFxWindow {
     public void openURI(String UriStr) {
       javax.swing.SwingUtilities.invokeLater(() -> {
         try {
-          java.net.URI uri = new java.net.URI(UriStr);
-          String scheme = uri.getScheme();
-          if ("file".equals(scheme)) {
-            java.io.File file = new java.io.File(uri);
-            if (file.isDirectory() && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-              try {
-                Desktop.getDesktop().open(file);
-              } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-              }
-            } else {
-              FileHandler.fromURI(UriStr, (ProjectHandler) project).openAtOffset(0);
-            }
-          } else {
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-              try {
-                Desktop.getDesktop().browse(uri);
-              } catch (IOException ex) {
-                Exceptions.printStackTrace(ex);
-              }
-            }
-          }
+          FileHandler.openURI(UriStr, project);
         } catch (URISyntaxException ex) {
           Exceptions.printStackTrace(ex);
         }
@@ -797,7 +779,33 @@ public final class ChatTopComponent extends JavaFxWindow {
       //AppHandler.toConsole("saveSession");
       Runnable r = () -> {
         i_GermanProject project = Session.getProject();
-        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser() {
+          @Override
+          public void approveSelection() {
+            java.io.File f = getSelectedFile();
+            if (f != null && !f.getName().toLowerCase().endsWith(".json")) {
+              f = new java.io.File(f.getParentFile(), f.getName() + ".json");
+            }
+            if (f != null && f.exists()) {
+              int result = javax.swing.JOptionPane.showConfirmDialog(
+                this,
+                "Файл \"" + f.getName() + "\" уже существует.\nПерезаписать?",
+                "Подтверждение сохранения",
+                javax.swing.JOptionPane.YES_NO_OPTION,
+                javax.swing.JOptionPane.WARNING_MESSAGE
+              );
+              if (result != javax.swing.JOptionPane.YES_OPTION) {
+                return;
+              }
+            }
+            super.approveSelection();
+          }
+        };
+        javax.swing.filechooser.FileNameExtensionFilter filter = new javax.swing.filechooser.FileNameExtensionFilter("JSON (*.json)", "json");
+        chooser.setFileFilter(filter);
+        chooser.setAcceptAllFileFilterUsed(false);
+        String defaultName = (Session.getTtile() != null ? Session.getTtile().replaceAll("[\\\\/:*?\"<>|]", "_") : "session") + ".json";
+        chooser.setSelectedFile(new java.io.File(defaultName));
         if (project != null && project.getFolder() != null) {
           java.io.File projectDir = org.openide.filesystems.FileUtil.toFile(project.getFolder());
           if (projectDir != null && projectDir.exists()) {
@@ -809,6 +817,9 @@ public final class ChatTopComponent extends JavaFxWindow {
         if (returnVal == javax.swing.JFileChooser.APPROVE_OPTION) {
           java.io.File file = chooser.getSelectedFile();
           if (file != null) {
+            if (!file.getName().toLowerCase().endsWith(".json")) {
+              file = new java.io.File(file.getParentFile(), file.getName() + ".json");
+            }
             //AppHandler.toConsole("file: " + file.toURI());
             Session.SaveToFile(file);
           }

@@ -69,15 +69,15 @@ public class ProjectHandler implements i_GermanProject {
   }
 
   public FileObject getConfigFile() {
-    return this.getFile("config.json");
+    return this.getFile("config.json", true);
   }
 
   public FileObject getTrainersFile() {
-    return this.getFile("trainers.json");
+    return this.getFile("trainers.json", true);
   }
 
   public FileObject getProfileFile() {
-    return this.getFile("profile.json");
+    return this.getFile("profile.json", true);
   }
 
   public File getNotesFile() {
@@ -85,7 +85,11 @@ public class ProjectHandler implements i_GermanProject {
     return new File(pluginDir, "project_notes.json");
   }
 
-  private FileObject getFile(String name) {
+  protected FileObject getFile(String name) {
+    return getFile(name, false);
+  }
+
+  protected FileObject getFile(String name, Boolean ThisIsStorage) {
     FileObject dir = getPluginDir();
     if (dir == null) {
       return null;
@@ -94,6 +98,17 @@ public class ProjectHandler implements i_GermanProject {
     if (fo == null) {
       try {
         fo = FileUtil.createData(dir, name);
+        if (ThisIsStorage) {
+          String content;
+          String ext = fo.getExt().toLowerCase();
+          Storage nop = "trainers.json".equals(name) ? new Storage(new java.util.ArrayList<>()) : new Storage();
+          if ("md".equals(ext)) {
+            content = nop.toMarkdown();
+          } else {
+            content = nop.toFmtJson();
+          }
+          java.nio.file.Files.write(FileUtil.toPath(fo), content.getBytes("UTF-8"));
+        }
       } catch (java.io.IOException ex) {
         org.openide.util.Exceptions.printStackTrace(ex);
       }

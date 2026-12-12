@@ -120,36 +120,15 @@ public final class ProjectTopComponent extends JavaFxWindow {
 			AppHandler.toConsole(line);
 		}
 
-		public void openURI(String UriStr) {
-			javax.swing.SwingUtilities.invokeLater(() -> {
-				try {
-					java.net.URI uri = new java.net.URI(UriStr);
-					String scheme = uri.getScheme();
-					if ("file".equals(scheme)) {
-						java.io.File file = new java.io.File(uri);
-						if (file.isDirectory() && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-							try {
-								Desktop.getDesktop().open(file);
-							} catch (IOException ex) {
-								Exceptions.printStackTrace(ex);
-							}
-						} else {
-							FileHandler.fromURI(UriStr, (ProjectHandler) project).openAtOffset(0);
-						}
-					} else {
-						if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-							try {
-								Desktop.getDesktop().browse(uri);
-							} catch (IOException ex) {
-								Exceptions.printStackTrace(ex);
-							}
-						}
-					}
-				} catch (URISyntaxException ex) {
-					Exceptions.printStackTrace(ex);
-				}
-			});
-		}
+    public void openURI(String UriStr) {
+      javax.swing.SwingUtilities.invokeLater(() -> {
+        try {
+          FileHandler.openURI(UriStr, project);
+        } catch (URISyntaxException ex) {
+          Exceptions.printStackTrace(ex);
+        }
+      });
+    }
 
 		public String getEnvironment() {
 			return AppHandler.getEnv().toJson();

@@ -21,16 +21,38 @@ public class StackNotes {
       this.Data = new Storage();
     }
     this.Data.set(this.timeKey(), value);
-    this.Save();
-    // вот вопрос когда размер проверять, - до или после сохранения
     this.CheckSize();
+    this.Save();
     return this;
   }
   
   protected void CheckSize(){
-    /*
-    смотреть допустимый размер в конфиге, и удалять самые старые записи при необходимости
-    */
+    int maxBytes = AppConfig.getInt("StackNotes/maxSizeBytes");
+    if (maxBytes <= 0) {
+      maxBytes = 100000;
+    }
+    java.util.List<String> keys = this.storage().childrenKeys();
+    if (keys == null || keys.isEmpty()) {
+      return;
+    }
+    java.util.Collections.sort(keys);
+    while (keys.size() > 1 && getContentSize() > maxBytes) {
+      String oldestKey = keys.remove(0);
+      this.Data.Remove(oldestKey);
+    }
+  }
+  
+  protected int getContentSize(){
+    if (this.Data == null) {
+      return 0;
+    }
+    String content;
+    if (this.assignedFile != null && this.assignedFile.getName().toLowerCase().endsWith(".md")) {
+      content = this.Data.toMarkdown();
+    } else {
+      content = this.Data.toFmtJson();
+    }
+    return content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
   }
 
   public static StackNotes Open(i_GermanProject project) {

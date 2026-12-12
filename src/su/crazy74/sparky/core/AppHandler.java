@@ -90,6 +90,7 @@ public class AppHandler {
     for (org.openide.modules.ModuleInfo info : org.openide.util.Lookup.getDefault().lookupAll(org.openide.modules.ModuleInfo.class)) {
         if ("su.crazy74.sparky".equals(info.getCodeNameBase())) {
             pluginVersion = info.getSpecificationVersion() != null ? info.getSpecificationVersion().toString() : "1.0";
+            pluginVersion = pluginVersion + "-alfa-1";
             break;
         }
     }
