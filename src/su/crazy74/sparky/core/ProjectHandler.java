@@ -51,6 +51,12 @@ public class ProjectHandler implements i_GermanProject {
   public static ProjectHandler BySession(i_Session session) {
     return session.getProjectHandler();
   }
+  
+  @Override
+  public String getCompanyKey() {
+    // пока что залипуха, надо в конфиге смотреть
+    return "defaultCompany";
+  }
 
   @Override
   public FileObject getPluginDir() {

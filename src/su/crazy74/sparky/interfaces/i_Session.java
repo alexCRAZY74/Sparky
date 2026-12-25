@@ -13,9 +13,11 @@ public interface i_Session {
 	public SessionNode getActive();
 	public List<SessionNode> getHistory();
 	public Storage getProjectInformation();
+	public String getCompanyKey();
 	public i_GermanProject getProject();
 	public boolean isInterrupted();
-	public Storage config();
+  //Опрос конфига перенес в модель
+	//public Storage config();
 	public Storage info();
 	public void setTitle(String newTitle);
 	public void attachFileToChat(String fileURI);

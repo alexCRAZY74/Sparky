@@ -7,10 +7,13 @@
 | `file://~project/<path>` | Файл активного проекта по относительному пути от корня. Пример: `file://~project/src/core/BrainHandler.java` |
 | `file://~user/<path>` | Файл из системной папки NetBeans (UserDir). Пример: `file://~user/config/crazy_sparky/settings.json` |
 | `file://~pluginconfig/<path>` | Файл из папки настроек плагина. Пример: `file://~pluginconfig/settings.json` |
+| `file://~pluginconfig/chat_summaries.json` | Глобальный реестр выжимок по сессиям чатов всех проектов (`StackNotes` с ротацией по GUID). |
 | `file:///<absolute_path>` | Абсолютный путь к любому файлу на диске. Используй для работы с внешними каталогами. Пример: `file:///E:/Work/_job_search/job_openings_table.md` |
 | `<any_file_uri>/:changes` | Построчный diff изменений файла относительно его последнего локального бэкапа. Работает для любых файловых URI (например, `file://~project/test.php/:changes` или `file:///E:/Work/test.php/:changes`). |
 | file://~project/:tree | Дерево файлов проекта (текстовое представление). Используй для первичной ориентации, прежде чем запрашивать конкретные файлы проекта. |
 | file://~plugin/<path> | Файл из скрытой директории плагина (.sparky) в корне проекта. Пример: `file://~plugin/profile.json` |
+| `file://~plugin/project_notes.json` | Хронологический стек краткосрочных заметок по проекту (`StackNotes`). |
+| `file://~plugin/chat_summaries.json` | Реестр актуальных выжимок по сессиям чатов проекта (`StackNotes` с ротацией по GUID). |
 | file://~trainers/<path> | Файл из директории тренеров плагина (.sparky/trainers) в корне проекта. Пример: `file://~trainers/frontend.md` |
 
 ## Среда IDE

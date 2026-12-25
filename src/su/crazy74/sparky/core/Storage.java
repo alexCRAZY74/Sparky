@@ -320,6 +320,37 @@ public class Storage {
     }
     return false;
   }
+  
+  public int Increment(String path) {
+    int currentValue = this.getInt(path);
+    //if (currentValue == null) currentValue = 0;
+    int newValue = currentValue + 1;
+    this.set(path, newValue);
+    return this.getInt(path);
+  }
+  
+  public int Decrement(String path) {
+    return this.Decrement(path, 1);
+  }
+
+  public int Decrement(String path, int defaultValue) {
+    int currentValue;
+    if (this.Exists(path)) {
+      currentValue = this.getInt(path);
+    } else {
+      currentValue = defaultValue;
+    }
+    int newValue = currentValue - 1;
+    if (newValue < 0) newValue = 0;
+    this.set(path, newValue);
+    return this.getInt(path);
+  }
+  
+  public void CheckAndSet(String path, Object defaultValue) {
+    if (!this.Exists(path)) {
+      this.set(path, defaultValue);
+    }
+  }
 
   public int getInt(String path) {
     Object val = get(path);

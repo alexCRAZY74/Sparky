@@ -23,7 +23,7 @@ public class AppHTML {
 			if (chatFile == null || !chatFile.exists()) {
 				errMsg = "html/" + filenameBase + " not exists";
 				System.err.println(errMsg);
-				AppHandler.toConsole(errMsg);
+				//AppHandler.toConsole(errMsg);
 
 				// Пробуем альтернативный стандартный путь кластера NetBeans:
 				chatFile = org.openide.modules.InstalledFileLocator.getDefault()
@@ -35,7 +35,7 @@ public class AppHTML {
 				AppHandler.toConsole(errMsg);
 				return;
 			}
-			AppHandler.toConsole("html-file: " + chatFile.toString());
+			//AppHandler.toConsole("html-file: " + chatFile.toString());
 			java.nio.file.Path tempPath = java.nio.file.Paths.get(chatFile.getParent(), filenameLive);
 			content = new String(java.nio.file.Files.readAllBytes(chatFile.toPath()), "UTF-8");
 
@@ -65,9 +65,11 @@ public class AppHTML {
 						.replace("{{--uiPanel--}}", AppConfig.getStr("NetBeans/UI/Color/Explorer/background"))
 						.replace("{{--uiBorder--}}", AppConfig.getStr("NetBeans/UI/Color/Component/border"))
 						.replace("{{--uiActive--}}", AppConfig.getStr("NetBeans/UI/Color/List/selectionBackground"))
+						.replace("{{--uiActiveFg--}}", AppConfig.getStr("NetBeans/UI/Color/List/selectionBackground"))
 						.replace("{{--editBg--}}", AppConfig.getStr("NetBeans/Editor/Color/background"))
 						.replace("{{--editFg--}}", AppConfig.getStr("NetBeans/Editor/Color/foreground"))
 						.replace("{{--editSelection--}}", AppConfig.getStr("NetBeans/Editor/Color/selectionBackground"))
+						.replace("{{--editSelectionFg--}}", AppConfig.getStr("NetBeans/Editor/Color/selectionForeground"))
 						.replace("{{--uiFontFamily--}}", "\"" + AppConfig.getStr("NetBeans/UI/Font/family") + "\", sans-serif")
 						.replace("{{--uiFontSize--}}", AppConfig.getStr("NetBeans/UI/Font/size"))
 						.replace("{{--editFontFamily--}}", "\"" + AppConfig.getStr("NetBeans/Editor/Font/family") + "\", monospace")

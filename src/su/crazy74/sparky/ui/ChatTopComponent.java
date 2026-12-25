@@ -1,6 +1,5 @@
 package su.crazy74.sparky.ui;
 
-import java.awt.Desktop;
 import su.crazy74.sparky.core.AppConfig;
 import su.crazy74.sparky.core.AppHandler;
 import su.crazy74.sparky.core.Storage;
@@ -25,10 +24,12 @@ import java.awt.datatransfer.UnsupportedFlavorException;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.openide.filesystems.FileUtil;
 import org.openide.util.Exceptions;
+import su.crazy74.sparky.core.FileStorage;
+import su.crazy74.sparky.core.LanguageHandler;
 
 @ConvertAsProperties(
         dtd = "-//su.crazy74.sparky.ui//Chat//EN",
@@ -68,7 +69,15 @@ public final class ChatTopComponent extends JavaFxWindow {
   private void _Construct(i_GermanProject project) {
     this.window = this;
     initComponents();
-    Session.setTitle(guid);
+    String prefix = LanguageHandler.Value("chat/tab-title-prefix", "chat: ");
+    Session.setTitle(prefix + guid);
+    if (project != null) {
+      //AppHandler.toConsole("project: "+project.getInformation().toFmtJson());
+      String pTitle = project.getInformation().getStr("display_name");
+      if (pTitle != null && !pTitle.isEmpty()) {
+        Session.setTitle(prefix + pTitle);
+      }
+    }
     initFxContainer(project);
   }
 
@@ -86,6 +95,12 @@ public final class ChatTopComponent extends JavaFxWindow {
       AppHandler.toConsole("bindBridge error: " + t.getMessage());
       t.printStackTrace();
     }
+  }
+
+  @Override
+  protected void onPageLoaded(javafx.scene.web.WebEngine engine) {
+    super.onPageLoaded(engine);
+    Session.UpdateModelsActiveUI();
   }
 
 
@@ -151,6 +166,7 @@ public final class ChatTopComponent extends JavaFxWindow {
     protected SessionNode CurrentNode;
     protected List<SessionNode> History = new java.util.ArrayList<>();
     protected String Title = null;
+    protected String guid = UUID.randomUUID().toString();
 
     @Override
     public ProjectHandler getProjectHandler() {
@@ -163,32 +179,12 @@ public final class ChatTopComponent extends JavaFxWindow {
     }
 
     @Override
-    public Storage config() {
-      /*
-			Не забыть, что конфиг проекта и моделей может отличаться
-       */
-      Storage result = new Storage();
-      result.set("AlwaysSend/OpenedTabs", AppConfig.getBool("Session/AlwaysSend/OpenedTabs"));
-      result.set("AlwaysSend/ProjectMapGuide", AppConfig.getBool("Session/AlwaysSend/ProjectMapGuide"));
-      result.set("AlwaysSend/ProjectInfo", AppConfig.getBool("Session/AlwaysSend/ProjectInfo"));
-      result.set("AlwaysSend/ProjectFileTree", AppConfig.getBool("Session/AlwaysSend/ProjectFileTree"));
-      ProjectHandler hProject = this.getProjectHandler();
-      if (hProject != null) {
-        Storage pConfig = hProject.config();
-        if (pConfig.Exists("AlwaysSend/OpenedTabs")) {
-          result.set("AlwaysSend/OpenedTabs", pConfig.getBool("AlwaysSend/OpenedTabs"));
-        }
-        if (pConfig.Exists("AlwaysSend/ProjectMapGuide")) {
-          result.set("AlwaysSend/ProjectMapGuide", pConfig.getBool("AlwaysSend/ProjectMapGuide"));
-        }
-        if (pConfig.Exists("AlwaysSend/ProjectInfo")) {
-          result.set("AlwaysSend/ProjectInfo", pConfig.getBool("AlwaysSend/ProjectInfo"));
-        }
-        if (pConfig.Exists("AlwaysSend/ProjectFileTree")) {
-          result.set("AlwaysSend/ProjectFileTree", pConfig.getBool("AlwaysSend/ProjectFileTree"));
-        }
+    public String getCompanyKey() {
+      i_GermanProject iProject = this.getProject();
+      if (iProject != null) {
+        return iProject.getCompanyKey();
       }
-      return result;
+      return "defaultCompany";
     }
 
     @Override
@@ -248,6 +244,7 @@ public final class ChatTopComponent extends JavaFxWindow {
       this.CurrentNode.Remove("message");
       this.CurrentNode.Remove("interrupted");
       this.CurrentNode.Remove("retry_count");
+      this.CurrentNode.Remove("IterationCountLeft");
       this.CurrentNode.Remove("system");
       this.CurrentNode.set("waitAnswer", true);
       if (form != null && form.getStr("ai-model") != null) {
@@ -325,14 +322,41 @@ public final class ChatTopComponent extends JavaFxWindow {
       }
     }
 
+    protected static String fmtJSCaller(String fn, String json) {
+      return "window.Handler." + fn + "('" + json.replace("\\", "\\\\").replace("'", "\\'") + "')";
+    }
+
+    public Storage getModelsActive() {
+      FileStorage fs = new FileStorage(AppHandler.getModelsActivesFile());
+      fs.Load();
+      Storage actives = new Storage();
+      Object activesData = fs.get(this.getCompanyKey());
+      if (activesData != null) {
+        actives.set(activesData);
+      }
+      return actives;
+    }
+
+    public void UpdateModelsActiveUI() {
+      Storage actives = this.getModelsActive();
+      String msgModels = fmtJSCaller("jsonUpdateModelsActive", actives.toJson());
+      //AppHandler.toConsole(msgModels);
+      javafx.application.Platform.runLater(() -> {
+        webEngine.executeScript(msgModels);
+      });
+    }
+
     protected void UpdateNodeUI(SessionNode node) {
       SessionNode tmpNode = this.CleanNode(node);
-      String msg = "window.Handler.jsonUpdateRequest('" + tmpNode.toJson().replace("\\", "\\\\").replace("'", "\\'") + "')";
+      //String msgNode = "window.Handler.jsonUpdateRequest('" + tmpNode.toJson().replace("\\", "\\\\").replace("'", "\\'") + "')";
+      String msgNode = fmtJSCaller("jsonUpdateRequest", tmpNode.toJson());
 
       // Обязательно возвращаем выполнение скрипта в UI-поток
       javafx.application.Platform.runLater(() -> {
-        webEngine.executeScript(msg);
+        webEngine.executeScript(msgNode);
       });
+
+      this.UpdateModelsActiveUI();
     }
 
     @Override
@@ -382,9 +406,9 @@ public final class ChatTopComponent extends JavaFxWindow {
         if (node.Exists("interrupted")) {
           tmpNode.set("interrupted", node.getBool("interrupted"));
         }
-        if (node.Exists("system")) {
-          tmpNode.set("system", node.get("system"));
-        }
+      }
+      if (node.Exists("system")) {
+        tmpNode.set("system", node.get("system"));
       }
       if (node.Exists("error")) {
         tmpNode.set("error", node.get("error"));
@@ -479,10 +503,11 @@ public final class ChatTopComponent extends JavaFxWindow {
     @Override
     public void setTitle(String newTitle) {
       this.Title = newTitle;
-      if (this.Title.length() > 12) {
-        window.setName("ai-chat: " + this.Title.substring(0, 12));
+      int limit = 21;
+      if (this.Title.length() > limit) {
+        window.setName(this.Title.substring(0, limit - 3) + "...");
       } else {
-        window.setName("ai-chat: " + this.Title);
+        window.setName(this.Title);
       }
       window.setToolTipText(this.Title);
     }
@@ -495,6 +520,7 @@ public final class ChatTopComponent extends JavaFxWindow {
     @Override
     public Storage info() {
       Storage result = new Storage();
+      result.set("guid", this.guid);
       result.set("title", this.Title);
       result.set("tab-title", window.getName());
       ProjectHandler hProject = this.getProjectHandler();
@@ -758,6 +784,7 @@ public final class ChatTopComponent extends JavaFxWindow {
       if (list.isEmpty()) {
         list.set("list/none", "Нужно настроить модели");
       }
+      list.set("modelsActive", Session.getModelsActive().get());
       //AppHandler.toConsole("getModelsList(): "+list.toFmtJson());
       return list.toJson();
     }
@@ -788,11 +815,11 @@ public final class ChatTopComponent extends JavaFxWindow {
             }
             if (f != null && f.exists()) {
               int result = javax.swing.JOptionPane.showConfirmDialog(
-                this,
-                "Файл \"" + f.getName() + "\" уже существует.\nПерезаписать?",
-                "Подтверждение сохранения",
-                javax.swing.JOptionPane.YES_NO_OPTION,
-                javax.swing.JOptionPane.WARNING_MESSAGE
+                      this,
+                      "Файл \"" + f.getName() + "\" уже существует.\nПерезаписать?",
+                      "Подтверждение сохранения",
+                      javax.swing.JOptionPane.YES_NO_OPTION,
+                      javax.swing.JOptionPane.WARNING_MESSAGE
               );
               if (result != javax.swing.JOptionPane.YES_OPTION) {
                 return;

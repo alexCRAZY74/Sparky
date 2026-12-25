@@ -5,7 +5,6 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
 import org.openide.modules.Places;
@@ -64,7 +63,7 @@ public class AppConfig {
 			return SystemData.get(path);
 		}
 	}
-
+  
 	protected static void CheckInit() {
 		if (UserData == null) {
 			LoadFromFile();
@@ -78,6 +77,16 @@ public class AppConfig {
 		if (SystemData == null) {
 			SystemData = new Storage();
 		}
+    
+    String resourcePath = "/su/crazy74/sparky/config_defaults.json";
+
+    try (java.io.InputStream is = BrainHandler.class.getResourceAsStream(resourcePath)) {
+      String content = new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+      SystemData = Storage.fromJson(content);
+    } catch (Exception ex) {
+      Exceptions.printStackTrace(ex);
+    }
+    //AppHandler.toConsole("config from system: " + SystemData.toFmtJson());
 
 		// --- UI Colors ---
 		SystemData.set("NetBeans/UI/Color/Panel/background", colorToHex(javax.swing.UIManager.getColor("Panel.background"), "#FFFFFF"));
@@ -85,11 +94,13 @@ public class AppConfig {
 		SystemData.set("NetBeans/UI/Color/Explorer/background", colorToHex(javax.swing.UIManager.getColor("Nb.Explorer.background"), "#FFFFFF"));
 		SystemData.set("NetBeans/UI/Color/Component/border", colorToHex(javax.swing.UIManager.getColor("Component.borderColor"), "#CCCCCC"));
 		SystemData.set("NetBeans/UI/Color/List/selectionBackground", colorToHex(javax.swing.UIManager.getColor("List.selectionBackground"), "#0066CC"));
+		SystemData.set("NetBeans/UI/Color/List/selectionForeground", colorToHex(javax.swing.UIManager.getColor("List.selectionForeground"), "#FFFFFF"));
 
 		// --- Editor Colors ---
 		SystemData.set("NetBeans/Editor/Color/background", colorToHex(javax.swing.UIManager.getColor("EditorPane.background"), "#FFFFFF"));
 		SystemData.set("NetBeans/Editor/Color/foreground", colorToHex(javax.swing.UIManager.getColor("EditorPane.foreground"), "#000000"));
 		SystemData.set("NetBeans/Editor/Color/selectionBackground", colorToHex(javax.swing.UIManager.getColor("EditorPane.selectionBackground"), "#0066CC"));
+		SystemData.set("NetBeans/Editor/Color/selectionForeground", colorToHex(javax.swing.UIManager.getColor("EditorPane.selectionForeground"), "#FFFFFF"));
 
 		// --- Fonts ---
 		java.awt.Font uiFont = javax.swing.UIManager.getFont("Label.font");
@@ -112,6 +123,9 @@ public class AppConfig {
 		SystemData.set("Session/AlwaysSend/ProjectMapGuide", false);
 		SystemData.set("Session/AlwaysSend/ProjectInfo", true);
 		SystemData.set("Session/AlwaysSend/ProjectFileTree", false);
+		SystemData.set("MaxSizeBytes/StackNotes", 100000);
+		SystemData.set("MaxSizeBytes/ChatSummary", 50000);
+    //AppHandler.toConsole("config from system: " + SystemData.toFmtJson());
 	}
 
 	private static String colorToHex(java.awt.Color color, String def) {

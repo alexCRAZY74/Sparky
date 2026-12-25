@@ -115,6 +115,16 @@ public class StoredNotes {
 					}
 
 					historyList.add(historyEntry.get());
+					if (historyList.size() > 5) {
+						historyList.sort((a, b) -> {
+							String d1 = (a instanceof java.util.Map && ((java.util.Map<?, ?>) a).get("stored") != null) ? ((java.util.Map<?, ?>) a).get("stored").toString() : "";
+							String d2 = (b instanceof java.util.Map && ((java.util.Map<?, ?>) b).get("stored") != null) ? ((java.util.Map<?, ?>) b).get("stored").toString() : "";
+							return d1.compareTo(d2);
+						});
+						while (historyList.size() > 5) {
+							historyList.remove(0);
+						}
+					}
 					Data.set(historyPath, historyList);
 				}
 			}

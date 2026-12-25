@@ -10,12 +10,19 @@
 	"plugin":{
 		"version": "0.0.0",
 		"name": "Искра",
-		"note": "(Sparky) ИИ-ассистент, девушка скромная, но решительная"
+		"note": "ИИ-ассистент, девушка скромная, но решительная <small><i>(англ.&nbsp;Sparky -&nbsp;\"искорка\", вроде&nbsp;бы на&nbsp;английском и&nbsp;австралийском жаргоне означает \"электрик\")</i></small>"
 	},
   "notify": {
     "tray_title": "Искра (Sparky)",
     "chat_error": "Ошибка выполнения",
     "chat_done": "Ответ готов"
+  },
+  "model_state": {
+    "normal": "OK",
+    "quota_exceeded": "превышена квота",
+    "high_demand": "модель перегружена",
+    "error_connection": "ошибка соединения",
+    "iterations_limit_exceeded": "Достигнут лимит количества итераций сессии"
   },
 	"date": {
 		"now": "сейчас",
@@ -60,9 +67,12 @@
 	},
   "errors": {
     "no_ai_model": "Модель неопределена",
-    "no_answer_text": "Искра: Ошибка генерации. Модель завершила цикл, но прислала пустой ответ. Пожалуйста, сбрось контекст чата."
+    "no_answer_text": "Искра: Ошибка генерации. Модель завершила цикл, но прислала пустой ответ. Пожалуйста, сбрось контекст чата.",
+    "request_part_limit_exceeded": "Превышен лимит на размер"
   },
 	"chat": {
+    "chat_summary": "общая тема",
+    "tab-title-prefix": "чат: ",
 		"query-text": "Писать сюда",
 		"user-interrupted": "Прервано пользователем",
 		"button": {
@@ -102,6 +112,8 @@
 			"remove": "Удалить",
 			"add_node": "Добавить",
 			"inspector_apply": "Применить",
+			"inspector_attached_files": "Файлы",
+			"inspector_attached_urls": "Ссылки",
 			"inspector_cancel": "Отменить",
 			"inspector_note": "Текст заметки",
 			"inspector_fields": "Поля данных",

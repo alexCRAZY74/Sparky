@@ -7,6 +7,7 @@ import su.crazy74.sparky.core.ProjectHandler;
 
 public interface i_GermanProject {
 	public String getDisplayName();
+	public String getCompanyKey();
 	public Storage getInformation();
 	public Storage config();
 	public Project getHandle();

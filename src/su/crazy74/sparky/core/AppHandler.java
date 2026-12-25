@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.Map;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
-import org.openide.modules.Places;
 import org.openide.util.Exceptions;
 import org.openide.windows.IOProvider;
 import org.openide.windows.InputOutput;
@@ -90,7 +89,7 @@ public class AppHandler {
     for (org.openide.modules.ModuleInfo info : org.openide.util.Lookup.getDefault().lookupAll(org.openide.modules.ModuleInfo.class)) {
         if ("su.crazy74.sparky".equals(info.getCodeNameBase())) {
             pluginVersion = info.getSpecificationVersion() != null ? info.getSpecificationVersion().toString() : "1.0";
-            pluginVersion = pluginVersion + "-alfa-1";
+            pluginVersion = pluginVersion + "-alfa-11";
             break;
         }
     }
@@ -121,6 +120,14 @@ public class AppHandler {
 		}
 		return null;
 	}
+  
+  public static File getModelsActivesFile(){
+		File configDir = AppConfig.getConfigDir();
+		if (!configDir.exists()) {
+			configDir.mkdirs();
+		}
+		return new File(configDir, "models_actives.json");
+  }
 
 	public static void toConsole(String x) {
 		InputOutput io = IOProvider.getDefault().getIO("Sparky Console", false);

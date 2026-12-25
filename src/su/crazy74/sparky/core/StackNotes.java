@@ -12,22 +12,51 @@ public class StackNotes {
   protected Storage Data = null;
   protected File assignedFile = null;
   protected ProjectHandler hProject = null;
+  protected Integer limitBytes = null;
+  protected String uniqueField = null;
+
+  public StackNotes setLimit(Integer value) {
+    this.limitBytes = value;
+    return this;
+  }
+
+  public StackNotes setUnique(String fieldName) {
+    this.uniqueField = fieldName;
+    return this;
+  }
   
-  public StackNotes Add(Object value){
-    if (this.hProject == null) {
+  public StackNotes Add(Object value) {
+    if (this.assignedFile == null) {
       return this;
     }
     if (this.Data == null) {
       this.Data = new Storage();
     }
+
+    if (this.uniqueField != null && value != null) {
+      Storage valStorage = (value instanceof Storage) ? (Storage) value : new Storage(value);
+      String targetVal = valStorage.getStr(this.uniqueField);
+      if (targetVal != null && !targetVal.isEmpty()) {
+        java.util.List<String> keys = this.Data.childrenKeys();
+        for (String k : keys) {
+          if (targetVal.equals(this.Data.getStr(k + "/" + this.uniqueField))) {
+            this.Data.Remove(k);
+            break;
+          }
+        }
+      }
+    }
+
     this.Data.set(this.timeKey(), value);
     this.CheckSize();
     this.Save();
     return this;
   }
   
-  protected void CheckSize(){
-    int maxBytes = AppConfig.getInt("StackNotes/maxSizeBytes");
+  protected void CheckSize() {
+    int maxBytes = (this.limitBytes != null && this.limitBytes > 0)
+        ? this.limitBytes
+        : AppConfig.getInt("MaxSizeBytes/StackNotes");
     if (maxBytes <= 0) {
       maxBytes = 100000;
     }
@@ -60,7 +89,16 @@ public class StackNotes {
   }
 
   public static StackNotes Open(ProjectHandler handler) {
-    StackNotes instance = Open(handler.getNotesFile());
+    return Open(handler, handler.getNotesFile());
+  }
+
+  public static StackNotes Open(ProjectHandler handler, String fileName) {
+    File pluginDir = FileUtil.toFile(handler.getPluginDir());
+    return Open(handler, new File(pluginDir, fileName));
+  }
+
+  public static StackNotes Open(ProjectHandler handler, File file) {
+    StackNotes instance = Open(file);
     instance.hProject = handler;
     return instance;
   }
