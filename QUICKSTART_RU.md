@@ -36,15 +36,93 @@ Sparky — инженерный ассистент и инструмент пл�
     "ai-models": {
       "gemini-flash-latest": {
         "default": true,
+        "title": "Gemini Flash Latest (3.8)",
+        "group": "latest",
+        "provider": "gemini"
+      },
+      "gemini-flash-lite-latest": {
+        "title": "Gemini Flash Lite Latest",
+        "group": "latest",
+        "provider": "gemini"
+      },
+      "gemini-3.8-flash": {
+        "title": "Gemini 3.8 Flash",
+        "group": "gemini-flash",
+        "provider": "gemini"
+      },
+      "gemini-3.7-flash": {
+        "title": "Gemini 3.7 Flash",
+        "group": "gemini-flash",
+        "provider": "gemini"
+      },
+      "gemini-3.6-flash": {
+        "title": "Gemini 3.6 Flash",
+        "group": "gemini-flash",
+        "provider": "gemini"
+      },
+      "gemini-3.5-flash": {
+        "title": "Gemini 3.5 Flash",
+        "group": "gemini-flash",
+        "provider": "gemini"
+      },
+      "gemini-3.5-flash-lite": {
+        "title": "Gemini 3.5 Flash Lite",
+        "group": "gemini-lite",
+        "provider": "gemini"
+      },
+      "gemini-3.1-flash-lite": {
+        "title": "Gemini 3.1 Flash Lite",
+        "group": "gemini-lite",
+        "provider": "gemini"
+      },
+      "gemini-2.5-flash": {
         "title": "Gemini 2.5 Flash",
-        "provider": "google-gemini",
-        "model": "gemini-2.5-flash"
+        "group": "gemini-flash",
+        "provider": "gemini"
+      },
+      "gemini-2.5-flash-lite": {
+        "title": "Gemini 2.5 Flash Lite",
+        "group": "gemini-lite",
+        "provider": "gemini"
+      },
+      "gemini-4-hydrogen": {
+        "title": "Gemini 4 Hydrogen",
+        "group": "gemini-lite",
+        "provider": "gemini"
+      },
+      "gemma-4-31b-it": {
+        "title": "Gemma 4 31B IT",
+        "group": "gemma-4",
+        "provider": "gemini"
+      },
+      "deepseek-ai": {
+        "model": "deepseek-ai/DeepSeek-V3",
+        "title": "DeepSeek V3",
+        "provider": "SiliconAI"
+      },
+      "qwen": {
+        "model": "Qwen/Qwen2.5-72B-Instruct",
+        "title": "Qwen 2.5 72B",
+        "provider": "SiliconAI"
       }
     },
     "ai-providers": {
-      "google-gemini": {
+      "gemini": {
         "transport": "gemini",
+        "authorization": "url",
         "webhook": "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apikey}",
+        "apikey": "ВАШ_КЛЮЧ_API"
+      },
+      "OpenRouter": {
+        "transport": "openai",
+        "authorization": "bearer",
+        "webhook": "https://openrouter.ai/api/v1/chat/completions",
+        "apikey": "ВАШ_КЛЮЧ_API"
+      },
+      "SiliconAI": {
+        "transport": "openai",
+        "authorization": "bearer",
+        "webhook": "https://api.siliconflow.com/v1/chat/completions",
         "apikey": "ВАШ_КЛЮЧ_API"
       }
     }
