@@ -17,15 +17,23 @@
 * `Storage config()`: Возвращает конфигурационный контейнер сессии.
 * `Storage info()`: Возвращает метаданные сессии (заголовок, имя вкладки, проект).
 * `void setTitle(String newTitle)`: Устанавливает новый заголовок сессии и обновляет имя вкладки в UI.
+* `String getCompanyKey()`: Возвращает ключ компании сессии.
+* `void attachFileToChat(String fileURI)`: Прикрепляет файл к контексту сессии чата.
+* `String getTtile()`: Возвращает заголовок сессии.
+* `void setThread(Thread newThread)`: Регистрирует фоновый поток обработки.
 
 ---
 
 ### `i_GermanProject`
 Базовый интерфейс для представления проекта в экосистеме German. Гарантирует наличие минимально необходимых данных о проекте.
 * `public String getDisplayName()`: Возвращает человекочитаемое название проекта.
+* `public String getCompanyKey()`: Возвращает ключ компании проекта.
 * `public Storage getInformation()`: Возвращает структуру с описанием проекта.
 * `public Storage config()`: Возвращает конфигурационный контейнер проекта.
+* `public Project getHandle()`: Возвращает сырой объект `Project` среды NetBeans.
+* `public ProjectHandler getHandler()`: Возвращает `ProjectHandler` проекта.
 * `public FileObject getFolder()`: Возвращает папку проекта.
+* `public FileObject getPluginDir()`: Возвращает папку конфигурации плагина `.sparky` внутри проекта.
 
 ---
 
@@ -59,6 +67,7 @@
 * `public String getStr(String path)`: Возвращает значение как `String` через `String.valueOf()`. Возвращает `null` при отсутствии пути.
 * `public boolean getBool(String path)`: Понимает `Boolean` и строки `"true"` / `"false"`. Возвращает `false` при отсутствии ключа или несовместимом типе.
 * `public int getInt(String path)`: Понимает `Number` и строки-числа. Возвращает `0` при отсутствии ключа или несовместимом типе.
+* `public int Increment(String path)`: Увеличивает значение на единицу и возврашает.
 * `public float getFloat(String path)`: Понимает `Number` и строки-числа. Возвращает `0.0f` при отсутствии или несовместимости.
 * `public List<Object> getList(String path)`: Возвращает список по пути, если это JSON-массив, иначе `null`.
 * `public List<String> getStrList(String path)`: Возвращает список строковых значений по пути.
@@ -103,8 +112,23 @@
 
 ---
 
+### `FileStorage`
+Специализированный наследник `Storage`, привязанный к физическому файлу (`assignedFile`). Загружает и сохраняет структуру данных на диск с автоматическим выбором формата (JSON или Markdown) по расширению файла.
+
+#### Поля
+* `protected File assignedFile`: Ссылка на привязанный физический файл.
+
+#### Конструкторы
+* `public FileStorage(File file)`: Конструктор с привязкой к целевому файлу.
+
+#### Методы
+* `public FileStorage Load()`: Считывает контент с диска и инициализирует `data` (использует `fromMarkdown` для файлов `.md` и `fromJson` для остальных).
+* `public FileStorage Save()`: Сериализует текущий `data` и записывает на диск в UTF-8 (`toMarkdown()` для `.md` или `toFmtJson()` для остальных).
+
+---
+
 ### `AppHandler`
-Глобальный менеджер настроек и системного вывода. Управляет файлом `settings.json` в папке конфигурации NetBeans и выводом в именованную консоль «German Console».
+Глобальный менеджер настроек и системного вывода. Управляет файлом `settings.json` в папке конфигурации NetBeans и выводом в именованную консоль «Sparky Console».
 * `public static AppHandler getDefault()`: Возвращает единственный экземпляр (Singleton).
 * `public void loadConfig()`: Читает настройки из `config/crazy_sparky/settings.json`.
 * `public void saveConfig()`: Записывает текущие настройки обратно в файл.
@@ -118,11 +142,16 @@
 
 Основной координатор логики ИИ. Управляет циклом рекурсивных запросов к API, формирует многослойный контекст (`RequestPart`) и обрабатывает дозапрос ресурсов (`needs`).
 
-* `public static void RequestAI(i_Session session)`: Главная точка входа. Проверяет флаг прерывания, собирает JSON-пакеты (Профиль, Проект, История, Открытые вкладки) и отправляет их ИИ-провайдеру. При необходимости уходит на новый круг рекурсии.
-* `protected static boolean AddFilePart(...)`: Загружает содержимое файла или разность изменений (`/:changes`) и добавляет блок в контекст.
-* `protected static boolean AddInstructionPart(...)`: Загружает системную инструкцию из ресурсов плагина (`system://@prompts/...`).
-* `protected static void CheckTrainers(...)`: Считывает реестр файлов-тренеров (`trainers.json`) и автоматически прикрепляет обязательные инструкции.
-* `protected static void CheckNeeds(...)`: Обрабатывает массив запросов ресурсов (`needs`) из текущего этапа и дозагружает требуемые данные.
+* `public static BrainHandler getDefault()`: Возвращает единственный экземпляр.
+* `public static void RequestAI(i_Session session)`: Главная точка входа. Проверяет флаг прерывания, собирает контекст и отправляет его ИИ-провайдеру. Пока ответ не завершён, повторяет запрос в новом потоке в пределах `RequestIteration/MaxCount` с паузой `RequestIteration/PauseTime`.
+    * Порядок контекста: сессия, окружение, профиль пользователя; при наличии проекта — сведения, дерево, профиль, заметки и тренеры, иначе — открытые проекты; затем открытые вкладки, руководство по карте проекта, ресурсы из `needs`, история, системные инструкции, текущий узел.
+    * Ошибки: превышение квоты не повторяется; перегрузка повторяется по настройкам `OnHightDemand/*`, прочие — по `OnErrorConnection/*`.
+* `protected static boolean AddFilePart(...)`: Добавляет в контекст содержимое файла или разность изменений (`/:changes`). Принимает `File`, `FileObject` или URI; выбрасывает исключение, если файл пуст, не читается или превышает лимит.
+* `protected static boolean AddInstructionPart(...)`: Загружает системную инструкцию из ресурсов плагина (`system://~prompts/...` или `system://@prompts/...`).
+* `protected static void CheckTrainers(...)`: Читает реестр `trainers.json` и прикрепляет файлы с признаком `required`.
+* `protected static void CheckNeeds(...)`: Обрабатывает `needs` только первого этапа в состоянии `process` (остальные такие этапы переводит в `wait`), не более 5 ресурсов; результат доставки записывает в `payload`. Схемы: `file`, `system`, `ide`.
+* `protected static class AnswerHandler`: Выполняет запрос (`Execute`), применяет служебные поля ответа (`CheckUpdates`: `session-title`, `profile_update`, `project_note`, `project_update`, `chat_summary`), проверяет структуру (`CheckNormal`) и завершение (`Finally`).
+* `protected static class RequestResources` / `RequestResourcesHandler`: Сборка частей контекста. `ifAlways(key)` включает часть по настройке модели `AlwaysSend/<key>`; размер части ограничен `MaxSizeBytes/RequestPart`.
 * `static class RequestPart`: Структура для форматирования текстовых блоков контекста в Multipart-подобный вид с заголовками (`Content-Type`, `Content-Title`, `Content-Location`).
 * `static class RequestPartJSON`: Специализированная обёртка над `RequestPart` для передачи данных в формате `application/json`.
 * `static class RequestPartMarkdown`: Специализированная обёртка над `RequestPart` для передачи данных в формате `application/markdown`.
@@ -148,16 +177,28 @@
 ### `StackNotes`
 Компонент кольцевой контекстной памяти и хронологических заметок. Хранит данные в формате ключ-значение на базе `Storage`, используя в качестве ключей временные метки ISO-8601, с автоматической ротацией и отсечением старых записей при превышении лимита размера файла в байтах.
 
+#### Поля
+* `protected Storage Data`: Внутреннее хранилище заметок.
+* `protected File assignedFile`: Физический файл заметок (`.md` или `.json`).
+* `protected ProjectHandler hProject`: Привязанный обработчик проекта.
+* `protected Integer limitBytes`: Пользовательский лимит размера файла в байтах.
+* `protected String uniqueField`: Имя поля для контроля уникальности записей.
+
 #### Статические фабрики
 * `public static StackNotes Open(i_GermanProject project)`: Открывает или создаёт объект заметок для указанного проекта.
-* `public static StackNotes Open(ProjectHandler handler)`: Открывает объект заметок для обработчика проекта.
+* `public static StackNotes Open(ProjectHandler handler)`: Открывает объект заметок для обработчика проекта с обязательной привязкой `hProject`.
+* `public static StackNotes Open(ProjectHandler handler, String fileName)`: Открывает заметочник для указанного файла внутри папки `.sparky` проекта.
+* `public static StackNotes Open(ProjectHandler handler, File file)`: Открывает заметочник для указанного физического файла с привязкой `hProject`.
 * `public static StackNotes Open(FileObject file)` / `Open(File file)`: Открывает заметочник из указанного файла (`.md` или `.json`).
 
 #### Методы
-* `public StackNotes Add(Object value)`: Добавляет запись с текущей временной меткой ISO-8601 в качестве ключа, выполняет ротацию (`CheckSize()`) и сохраняет файл на диск.
+* `public StackNotes setLimit(Integer value)`: Устанавливает пользовательский лимит объема файла в байтах (fluent API).
+* `public StackNotes setUnique(String fieldName)`: Задает имя поля уникальности для предотвращения дублирования записей (fluent API).
+* `public StackNotes Add(Object value)`: Добавляет запись с текущей временной меткой ISO-8601 в качестве ключа (при наличии `uniqueField` удаляет старую запись с совпадающим значением поля), выполняет ротацию (`CheckSize()`) и сохраняет файл на диск. Запись выполняется только при наличии привязанного `hProject`.
 * `public Storage storage()`: Возвращает внутренний контейнер `Storage`.
 * `public StackNotes Load()`: Загружает контент из диска в `Storage` с автоматическим определением формата (`.md` или `.json`).
 * `public StackNotes Save()`: Сериализует и записывает текущее состояние памяти на диск в UTF-8.
+* `protected String timeKey()`: Генерирует ключ с текущей временной меткой ISO-8601 (`Instant.now().toString()`).
 * `protected void CheckSize()`: Проверяет объем сериализованного контента против лимита `StackNotes/maxSizeBytes` из `AppConfig` (по умолчанию 100 000 байт) и удаляет наиболее старые записи по хронологии.
 * `protected int getContentSize()`: Вычисляет размер текущего контента в байтах UTF-8.
 
@@ -165,22 +206,28 @@
 
 ### `ProjectHandler`
 
-Обертка над NetBeans `Project`. Отвечает за изоляцию контекста конкретного проекта, фильтрацию временных файлов и генерацию карты репозитория.
+Обертка над NetBeans `Project`, реализует `i_GermanProject`. Отвечает за изоляцию контекста конкретного проекта, служебные файлы плагина и генерацию карты репозитория.
 
+* `public ProjectHandler(Project project)`: Создаёт обработчик и дополняет список игнорируемых путей значениями `ignore_paths` из `config.json`.
 * `public static ProjectHandler BySession(i_Session session)`: Фабричный метод получения обработчика из текущей сессии чата.
-* `public FileObject getPluginDir()`: Возвращает или создает FileObject скрытой директории `.sparky` в корне проекта.
-* `public FileObject getConfigFile()`: Возвращает конфигурационный файл `config.json` проекта.
-* `public FileObject getTrainersFile()`: Возвращает файл списка файлов-тренеров `trainers.json`.
-* `public FileObject getProfileFile()`: Возвращает файл профиля проекта `profile.json`.
-* `public String ToURI(FileObject fo)`: Преобразует `FileObject` в относительный URI-путь вида `file://@project/...`.
-* `public Storage getInformation()`: Возвращает объект `Storage` с базовой мета-информацией (имя, отображаемое имя, абсолютный путь к папке).
+* `public Project getHandle()` / `public ProjectHandler getHandler()`: Возвращают проект NetBeans и сам обработчик.
+* `public String getCompanyKey()`: Пока всегда возвращает `"defaultCompany"`.
+* `public String getDisplayName()` / `public FileObject getFolder()`: Название и корневая папка проекта.
+* `public FileObject getPluginDir()`: Возвращает или создаёт `.sparky`; если есть только прежняя `.german`, использует её.
+* `public FileObject getConfigFile()`: Возвращает `config.json`, создавая при отсутствии.
+* `public FileObject getTrainersFile()`: Возвращает `trainers.json` (новый файл содержит пустой массив).
+* `public FileObject getProfileFile()`: Возвращает `profile.json`.
+* `public File getNotesFile()`: Возвращает `project_notes.json`.
+* `public Storage config()`: Читает `config.json`; при ошибке возвращает пустой `Storage`.
+* `public String ToURI(FileObject fo)`: Преобразует `FileObject` в путь вида `file://~project/...`.
+* `public Storage getInformation()`: Возвращает `name`, `display_name`, `folder`.
 * `public String FileTree()`: Точка входа для построения текстового дерева проекта.
-* `public String FileTree(File folder, String indent, boolean isLast)`: Рекурсивный строитель дерева. Автоматически игнорирует скрытые файлы, а также директории, прописанные в черном списке `treeIgnore` (`nbproject/`, `build/`, `vendor/`, `node_modules/` и др.).
+* `public String FileTree(File folder, String indent, boolean isLast)`: Рекурсивный строитель дерева. Пропускает скрытые файлы, `vendor`, `node_modules` и пути из `treeIgnore` (`nbproject/`, `.sparky/.backup/`, `.german/.backup/`, `ignore_paths`).
 
 ---
 
 ### `MindManager`
-Центральный компонент управления ментальной картой проекта. Координирует чтение, изменение и сохранение структуры карты, разделяя данные на три слоя: саму карту (`project_map.md`), её конфигурацию (`map_config.json`) и интерактивные состояния веток (`nap_*.json`).
+Центральный компонент управления ментальной картой проекта. Координирует чтение, изменение и сохранение структуры карты, разделяя данные на три слоя: саму карту (`project_map.md`), её конфигурацию (`map_config.json`) и интерактивные состояния веток (`map_*.json`).
 
 #### Методы
 * `public static MindManager Project(i_GermanProject project)`: Фабричный метод инициализации менеджера для указанного проекта.
@@ -188,16 +235,18 @@
 * `public Storage commandSet(Storage form)`: Диспетчер SET-запросов от фронтенда (команда `"map-tree"`).
 * `public Storage saveNodeArray(Storage form)`: Принимает плоский массив узлов от jsMind, извлекает состояния отображения (свернут/развернут) в `states()`, настройки корня в `config()`, а чистую структуру сохраняет в `nodes()`.
 * `public Storage getNodeArray()`: Собирает плоский массив узлов для jsMind, обогащая структуру из `nodes()` метаданными из `config()` и состояниями из `states()`.
-* `public DataLayer states()`: Возвращает слой состояний веток. Хранится в `<userdir>/config/crazy_sparky/nap_<rootGuid>.json`.
-* `public DataLayer config()`: Возвращает слой конфигурации карты (настройки Канбан-колонок). Хранится в `<project_root>/.sparky/map_config.json`.
+* `public DataLayer states()`: Возвращает слой состояний веток. Хранится в `<userdir>/config/crazy_sparky/map_<rootGuid>.json`.
+* `public DataLayer config()`: Возвращает слой конфигурации карты (настройки Канбан-колонок). Хранится в `<project_root>/.sparky/map_config.json`; при отсутствии создаётся со значениями по умолчанию.
 * `public DataLayer nodes()`: Возвращает слой структуры карты. Хранится в `<project_root>/.sparky/project_map.md`.
 
 #### Вложенный класс `DataLayer`
 Специализированный наследник `Storage`, привязанный к физическому файлу. Внутренне оперирует плоским списком узлов ментальной карты. Отвечает за прозрачную загрузку и сохранение данных в форматах JSON или Markdown.
-* `public void Load()`: Загружает контент с диска. Автоматически определяет формат по расширению файла (`.md` или `.json`).
+* `public DataLayer(File file, i_GermanProject project)`: Привязывает слой к файлу и проекту.
+* `public FileHandler getFileHandler()`: Возвращает `FileHandler` файла слоя (используется для резервной копии).
+* `public DataLayer Load()`: Загружает контент с диска. Автоматически определяет формат по расширению файла (`.md` или `.json`).
 * `public void Save()`: Записывает текущее состояние памяти на диск в UTF-8, сериализуя их в Markdown или JSON.
-* `public String toMarkdown()`: Транслирует плоский список узлов в древовидный Markdown с сохранением метаданных в HTML-комментариях.
-* `public static Storage fromMarkdown(String mdText)`: Парсит древовидный Markdown с HTML-комментариями метаданных, включая многострочные, обратно в плоский список узлов `Storage` с автоматическим восстановлением связей `parentid`.
+* `public String toMarkdown()`: Записывает каждый узел отдельным разделом `# topic`: текст `note`, затем строки `- ключ: значение`. Связи задаются полем `parentid`, а не уровнем заголовка.
+* `public static Storage fromMarkdown(String mdText)`: Разбирает этот формат обратно в плоский список узлов `Storage`; значения в виде JSON восстанавливаются в объекты и массивы.
 
 ---
 
@@ -213,7 +262,7 @@
 ---
 
 ### `AppConfig`
-Центральный узел управления конфигурацией с двухслойной логикой чтения. Все методы — **статические**, экземпляр класса не создаётся. При первом обращении к любому методу **автоматически** загружает `UserData` с диска и инициализирует `SystemData` из окружения IDE.
+Центральный узел управления конфигурацией с двухслойной логикой чтения. Все методы — **статические**, экземпляр класса не создаётся. Методы `get*()` и `getAiModelsList()` при первом обращении загружают `UserData` с диска и инициализируют `SystemData`; `Exists()` и `childrenKeys()` этого не делают.
 
 ```
 AppConfig.get("some/path")
@@ -222,7 +271,7 @@ AppConfig.get("some/path")
 ```
 
 #### Чтение
-* `public static Storage getAiModelsList(i_Session session)`: Возвращает список доступных ИИ-моделей на основе пользовательских настроек `UserData` (ветка `defaultCompany/ai-models`).
+* `public static Storage getAiModelsList(i_Session session)`: Возвращает модели из `defaultCompany/ai-models`, кроме помеченных `skip`, в ветках `list`, `Models` и ключе `default`.
 * `public static boolean Exists(String path)`: Проверяет существование ключа в `UserData` или `SystemData`.
 * `public static List<String> childrenKeys(String path)`: Возвращает список дочерних ключей по указанному пути из `UserData`.
 * `public static List<String> childrenKeys()`: Возвращает список корневых ключей из `UserData`.
@@ -236,7 +285,7 @@ AppConfig.get("some/path")
 * `public static FileObject getConfigFile()`: Возвращает `FileObject` для `<userdir>/config/crazy_sparky/settings.json`. Если файл или папка не существуют — **создаёт** их с содержимым `{}`.
 * `public static void LoadFromFile()`: Читает `settings.json` в `UserData`. При ошибке инициализирует пустой `UserData`.
 * `public static void SaveToFile()`: Сохраняет `UserData` в файл в формате Pretty Print (UTF-8).
-* `public static void UpdateFromSystem()`: Обновляет `SystemData` из текущего `UIManager`. Вызывать при смене темы NetBeans.
+* `public static void UpdateFromSystem()`: Загружает `config_defaults.json` из ресурсов плагина и дополняет значениями из `UIManager`. Вызывать при смене темы NetBeans.
 
 > ⚠️ Публичного метода `set()` нет. Запись идёт напрямую через `UserData` (доступно внутри пакета `su.crazy74.sparky.core`) с последующим вызовом `SaveToFile()`.
 
@@ -249,21 +298,47 @@ AppConfig.get("some/path")
 | `NetBeans/UI/Color/Explorer/background` | Фон дерева проектов |
 | `NetBeans/UI/Color/Component/border` | Цвет рамок |
 | `NetBeans/UI/Color/List/selectionBackground` | Цвет выделения |
+| `NetBeans/UI/Color/List/selectionForeground` | Цвет выделенного текста |
 | `NetBeans/Editor/Color/background` | Фон редактора |
 | `NetBeans/Editor/Color/foreground` | Цвет текста редактора |
 | `NetBeans/Editor/Color/selectionBackground` | Цвет выделения редактора |
+| `NetBeans/Editor/Color/selectionForeground` | Цвет выделенного текста редактора |
 | `NetBeans/UI/Font/family` | Семейство UI-шрифта |
 | `NetBeans/UI/Font/size` | Размер UI-шрифта |
-| `NetBeans/Editor/Font/family` | Семейство шрифта редактора (`"Monospaced"`) |
+| `NetBeans/Editor/Font/family` | Семейство шрифта редактора (`Consolas`, `Monaco`, `Monospaced`) |
 | `NetBeans/Editor/Font/size` | Размер шрифта редактора |
 | `NetBeans/Editor/Syntax/Color/keyword` | Цвет ключевых слов |
 | `NetBeans/Editor/Syntax/Color/string` | Цвет строк |
 | `NetBeans/Editor/Syntax/Color/comment` | Цвет комментариев |
 | `NetBeans/Editor/Syntax/Color/number` | Цвет чисел |
 | `NetBeans/Editor/Syntax/Color/type` | Цвет типов |
-| `Session/AlwaysSend/OpenTabs` | Флаг принудительной отправки открытых вкладок (`true`/`false`) |
-| `Session/AlwaysSend/ProjectInfo` | Флаг принудительной отправки метаданных проекта (`true`/`false`) |
-| `Session/AlwaysSend/ProjectFileTree` | Флаг принудительной отправки дерева файлов проекта (`true`/`false`) |
+| `Session/AlwaysSend/OpenedTabs` | Отправка открытых вкладок (по умолчанию `true`) |
+| `Session/AlwaysSend/ProjectMapGuide` | Отправка руководства по карте проекта (по умолчанию `false`) |
+| `Session/AlwaysSend/ProjectInfo` | Отправка метаданных проекта (по умолчанию `true`) |
+| `Session/AlwaysSend/ProjectFileTree` | Отправка дерева файлов проекта (по умолчанию `false`) |
+| `MaxSizeBytes/StackNotes` | Лимит заметок, 100000 |
+| `MaxSizeBytes/ChatSummary` | Лимит сводок чатов, 50000 |
+
+---
+
+### `LanguageHandler`
+Компонент локализации интерфейса. Загружает языковые пакеты (`language_<lang>.json`) из ресурсов плагина и возвращает локализованные строки с возможностью передачи значений по умолчанию.
+
+#### Статические методы
+* `public static LanguageHandler getDefault()`: Возвращает единственный экземпляр (Singleton).
+* `public static String Value(String path, String defaultValue)`: Быстрый доступ к локализованной строке с указанием дефолтного значения.
+* `public static String Value(String path)`: Быстрый доступ к локализованной строке (дефолт равен пути).
+
+#### Конструкторы
+* `public LanguageHandler()`: Берёт язык из настройки `language` (`AppConfig`), при её отсутствии — из системной локали, и загружает языковой файл.
+
+#### Методы инстанса
+* `public void loadLanguage(String lang)`: Загружает языковой файл из ресурсов плагина. При отсутствии целевой локали откатывается на русскую (`language_ru.json`).
+* `public String getCurrentLang()`: Возвращает текущий языковой код.
+* `public String getStr(String path, String defaultValue)`: Чтение локализованной строки по пути либо дефолт.
+* `public String getStr(String path)`: Чтение строки (при отсутствии возвращает переданный путь).
+* `public String getJson()`: Экспортирует всё дерево локализации в компактный JSON для фронтенда.
+* `public Storage getStorage()`: Возвращает внутренний контейнер `Storage`.
 
 ---
 
@@ -277,7 +352,7 @@ AppConfig.get("some/path")
 ---
 
 ### `BackupManager`
-Компонент автоматического и ручного резервного копирования исходного кода. Отвечает за изоляцию бэкапов внутри скрытой директории `.german/.backup/` текущего проекта, воссоздает оригинальную структуру подпапок и обеспечивает версионность файлов с использованием человекочитаемых меток времени.
+Компонент автоматического и ручного резервного копирования исходного кода. Отвечает за изоляцию бэкапов внутри скрытой директории `.sparky/.backup/` текущего проекта, воссоздает оригинальную структуру подпапок и обеспечивает версионность файлов с использованием человекочитаемых меток времени.
 
 #### Конструкторы
 * `public BackupManager(ProjectHandler project)`: Инициализирует менеджер на основе готового обработчика проекта.
@@ -289,7 +364,7 @@ AppConfig.get("some/path")
 
 #### Методы
 * `public FileObject getFolder()`: Возвращает или создает целевую директорию для хранения резервных копий (`<project_root>/.sparky/.backup/`). Возвращает `null`, если проект недоступен.
-* `public void Backup(FileObject sourceFile)`: Запускает процесс резервного копирования для указанного файла:
+* `public boolean Backup(FileObject sourceFile)`: Выполняет резервное копирование указанного файла и возвращает признак успеха:
     1. Вычисляет относительный путь файла от корня проекта с помощью `FileUtil.getRelativePath`.
     2. Зеркально воссоздает структуру родительских папок внутри `.backup/` через `FileUtil.createFolder`.
     3. Генерирует уникальное имя файла с временной меткой в формате `yyyy-MM-dd_HH-mm-ss` (например, `Main.java.2026-05-22_18-35-02.bak`).
@@ -298,7 +373,7 @@ AppConfig.get("some/path")
 ---
 
 ### `FileHandler`
-Компонент изолированной работы с целевыми файлами и их проектными контекстами в экосистеме German. Выступает в роли защитного конвейера: берёт на себя всю грязную логику парсинга URI, автоматического поиска проекта-владельца через среду NetBeans, принудительного резервного копирования и высокопроизводительного наката патчей.
+Компонент изолированной работы с целевыми файлами и их проектными контекстами в экосистеме Sparky. Выступает в роли защитного конвейера: берёт на себя всю грязную логику парсинга URI, автоматического поиска проекта-владельца через среду NetBeans, принудительного резервного копирования и высокопроизводительного наката патчей.
 
 #### Поля
 * `protected ProjectHandler hProject`: Обработчик проекта, к которому железно привязан данный файл.
@@ -306,20 +381,31 @@ AppConfig.get("some/path")
 * `protected String errorMessage`: Строковое описание ошибки валидации (если инициализация или проверки заблокировали работу).
 
 #### Статические фабрики
+* `public static FileHandler Handler(File file, ProjectHandler project)`: Создаёт обработчик для физического файла с явно заданным проектом.
 * `public static FileHandler fromURI(Storage form, ProjectHandler defaultProject)`: Фасадный метод, извлекающий строку `uri` из JSON-объекта запроса.
-* `public static FileHandler fromURI(String uriStr, ProjectHandler defaultProject)`: Главный калибратор контекста. Разбирает два сценария путей:
-    1. **Макрос `@project/...`**: Проверяет наличие `defaultProject` из сессии чата. Если чат привязан, вычисляет абсолютный путь относительно корня проекта. Если сессия пустая — бракует операцию с ошибкой.
-    2. **Прямой URI `file:/...`**: Превращает строку в `FileObject`. Запрашивает у IDE владельца через `FileOwnerQuery.getOwner`. Если файл открыт «со стороны» и не входит ни в один открытый проект NetBeans — накладывает вето на автоматический патч.
+* `public static FileHandler fromURI(String uriStr, ProjectHandler defaultProject)`: Разбирает URI. Каждый макрос принимается с префиксом `~` или `@`:
+    1. `file://~project/...`: путь от корня проекта сессии.
+    2. `file://~plugin/...`: путь внутри папки `.sparky` проекта.
+    3. `file://~trainers/...`: путь внутри `.sparky/trainers/` (папка создаётся при отсутствии).
+    4. `file://~pluginconfig/...`: путь внутри `config/crazy_sparky/`.
+    5. `file://~user/...`: путь внутри пользовательской директории NetBeans.
+    6. **Прямой URI `file:/...`**: проект-владелец определяется через `FileOwnerQuery`; если его нет, используется `defaultProject`. Запрета для файлов вне открытых проектов нет.
+
+    Макросы `~project`, `~plugin` и `~trainers` требуют проекта сессии.
 
 #### Методы (Fluent API / Конвейер)
-* `public boolean isValid()`: Возвращает `true`, если файл существует, проект определён и система готова к безопасной модификации.
-* `public String getErrorMessage()`: Возвращает текст ошибки, заблокировавшей конвейер.
-* `public FileHandler Backup()`: Проверяет валидность и, если всё чисто, мгновенно отправляет файл в `BackupManager.inProject(...)` для создания точки восстановления перед любым изменением кода. Возвращает `this`.
+* `public boolean isValid()`: Возвращает `true`, если нет ошибки разбора и файл найден. Наличие проекта не проверяется.
+* `public String getErrorMessage()`: Возвращает текст ошибки разбора URI.
+* `public FileObject getFileObject()` / `public File getFile()`: Возвращают целевой файл.
+* `public String getContent()`: Читает содержимое файла с диска в UTF-8; при ошибке возвращает `null`.
+* `public String toURI()`: Возвращает сокращённый URI файла (через `shortURI`).
+* `public FileHandler Backup()`: При успешной проверке создаёт резервную копию через `BackupManager`. Возвращает `this`.
+* `public Boolean CreateBackup()`: То же, но возвращает признак успеха копирования.
 * `public Storage ApplyCodePatch(Storage form)`: Ключевой движок точечной модификации кода. Принимает параметры `start`, `origin` («было») и `replace` («стало»):
     1. Открывает документ в памяти редактора NetBeans через `EditorCookie` без риска перезаписать несохранённый пользовательский ввод.
     2. Нормализует переносы строк (`\r\n` -> `\n`) для полной независимости от Windows/Linux разницы в подсчётах ИИ.
-    3. Выполняет **высокооптимизированный веерный поиск** совпадения `origin` во все стороны от координаты `start` с использованием `String.regionMatches()`. Это исключает нагрузку на память и зависание интерфейса IDE даже на файлах в тысячи строк.
-    4. При промахе веера (дикий сдвиг) активирует резервный план Б — полный `indexOf` по тексту файла.
+    3. Ищет `origin` веером в обе стороны от координаты `start` (`String.regionMatches()`), затем через `indexOf` по всему тексту.
+    4. При неудаче повторяет поиск с обрезанными краевыми пробелами; если `origin` сопоставим по длине со всем файлом, заменяет файл целиком.
     5. Пересчитывает виртуальные индексы совпадения обратно на физические координаты документа с учётом скрытых символов возврата каретки `\r`.
     6. Удаляет старый кусок, вставляет новый и принудительно фиксирует изменения на диске через `editorCookie.saveDocument()`.
     7. Возвращает `Storage` со статусом `success: true/false` и описанием проблемы в случае неудачи.
@@ -327,6 +413,10 @@ AppConfig.get("some/path")
 * `public String getDiffWithLatestBackup()`: Генерирует экономный построчный diff изменений между последним бэкапом и текущим состоянием файла в IDE.
 * `public boolean openAtOffset(int offset)`: Открывает файл в редакторе NetBeans и позиционирует курсор по абсолютному смещению.
 * `public boolean openAtOffset(Storage form)`: Открывает файл в редакторе NetBeans и позиционирует курсор на основе формы (смещение `start` + веерный поиск фрагмента `origin`).
+* `public boolean Open()`: Открывает каталог в системном файловом менеджере, а файл — в редакторе.
+* `public static void openURI(String uriStr)` / `openURI(String uriStr, i_GermanProject project)`: Открывает `file:`-ссылку через `Open()`, прочие — в браузере.
+* `public static String shortURI(String fullUri, ...)`: Заменяет абсолютные пути макросами `~pluginconfig`, `~trainers`, `~plugin`, `~project`, `~user`. Вторым аргументом принимает `ProjectHandler` или `i_GermanProject`, может вызываться без него.
+* `public static String showFileChooser(int mode, ...)`: Показывает диалог выбора (начиная с папки проекта) и возвращает URI или пустую строку.
 
 ---
 
@@ -334,11 +424,21 @@ AppConfig.get("some/path")
 
 ### `aiModelHandler`
 Класс-диспетчер для управления конфигурацией моделей ИИ и провайдеров в рамках текущей сессии.
+
+#### Поля
+* `protected Storage data`: Конфигурация модели и провайдера.
+* `protected String chosenApiKey`: Закэшированный API-ключ на уровне экземпляра.
+* `protected FileStorage modelsData`: Хранилище времени и статусов активности моделей (`models_actives.json`).
+
+#### Методы
 * `public static aiModelHandler Construct(i_Session session)`: Фабричный метод инициализации обработчика на основе активной сессии, настроек проекта и выбранной модели.
-* `public Object config(String path)`: Возвращает значение конфигурации по указанному пути с автоматическим приведением типов (Number, Boolean, String).
-* `public i_RequestAI getAPI()`: Фабричный метод получения конкретного экземпляра ИИ-провайдера (например, `DebugEmulator`), привязанного к данной модели.
-* `public String getApiKey()`: Возвращает выбранный API-ключ (с поддержкой кэширования и извлечения первого элемента в случае массива).
-* `public String getURL()`: Возвращает сформированный URL-адрес вебхука с автоматической подстановкой модели (`{$model}`) и API-ключа (`{$apikey}`).
+* `public FileStorage LastActive()`: Загружает и возвращает хранилище активности моделей.
+* `public FileStorage LastActive(String code)`: Фиксирует временную метку и HTTP-код ответа для текущей модели.
+* `public Object config(String path)`: Возвращает значение конфигурации по указанному пути с приведением типов (Number, Boolean, String).
+* `public i_RequestAI getAPI()`: Фабричный метод получения экземпляра ИИ-провайдера (`OpenAIProvider`, `GeminiProvider`, `GeminiProviderV1`, `DebugEmulator`).
+* `public String getModel()`: Возвращает идентификатор рабочей модели.
+* `public String getApiKey()`: Возвращает выбранный API-ключ (с поддержкой массивов и кэширования).
+* `public String getURL()`: Возвращает URL вебхука с подстановкой `{$model}` и `{$apikey}`.
 
 ### `DebugEmulator`
 Реализует `i_RequestAI`, перенаправляя все запросы на локальный веб-сервер через HTTP POST. Позволяет тестировать обработку ответов и цепочки промптов без обращения к реальным API.
@@ -358,6 +458,16 @@ AppConfig.get("some/path")
 
 ---
 
+## 📦 `su.crazy74.sparky.action`
+
+### `AttachToChat`
+Действие контекстного меню NetBeans (`ContextAwareAction`) для прикрепления выбранного файла к активной сессии чата. Зарегистрировано в контекстных меню редакторов и дерева проектов для всех поддерживаемых типов файлов. Для папок и файлов, не принадлежащих открытым проектам, пункт неактивен. Передаёт URI файла в активный чат (`AppHandler.getActiveChat()`).
+
+### `OpenOptionsFolderAction`
+Действие меню IDE («Window -> Sparky -> Config»). Открывает каталог пользовательской конфигурации плагина (`crazy_sparky/`) в системном файловом менеджере через `Desktop.getDesktop().open()`.
+
+---
+
 ## 📦 `su.crazy74.sparky.ui`
 
 ### `JavaFxWindow`
@@ -374,23 +484,34 @@ AppConfig.get("some/path")
 ### `ChatTopComponent`
 Основное окно взаимодействия (Чат). Наследует `JavaFxWindow`, хостит `WebView` с интерфейсом чата (`chat.html`). Включает две внутренние реализации:
 
+* `public ChatTopComponent()` / `ChatTopComponent(i_GermanProject project)`: Создают окно чата без проекта или с проектом; заголовок строится из префикса `chat/tab-title-prefix`.
+* При активации окно назначает свою сессию активным чатом, при закрытии прерывает запрос, после загрузки страницы передаёт в UI статусы моделей.
+
 #### `ChatSession`
 Реализует интерфейс `i_Session`. Управляет жизненным циклом сессии, хранит историю сообщений и координирует обновление UI.
 * `public ProjectHandler getProjectHandler()`: Возвращает обработчик текущего проекта.
 * `public i_GermanProject getProject()`: Возвращает объект проекта, привязанного к сессии.
-* `public Storage config()`: Формирует конфигурацию сессии, объединяя глобальные настройки и настройки проекта.
+* `public String getCompanyKey()`: Возвращает ключ компании проекта, без проекта — `"defaultCompany"`.
 * `public Storage getProjectInformation()`: Возвращает метаданные проекта.
 * `public boolean isInterrupted()`: Проверяет, прервана ли текущая операция.
-* `public void ActivateNode(SessionNode node)`: Активирует новый узел диалога, переносит предыдущий в историю и запускает обработку ИИ в фоновом потоке.
+* `public void ActivateNode(SessionNode node)`: Активирует новый узел диалога, переносит предыдущий (если он не прерван) в историю и запускает обработку ИИ в фоновом потоке.
 * `public void RetryCurrent(Storage form)`: Перезапускает обработку текущего узла с возможностью смены модели.
 * `protected void InterruptCurrent()`: Прерывает выполнение текущего запроса.
 * `protected void UpdateNodeUI(SessionNode node)`: Сериализует узел и отправляет его в WebView через JS-метод `jsonUpdateRequest`.
-* `protected SessionNode CleanNode(SessionNode node)`: Фильтрует данные узла, оставляя только необходимые для фронтенда поля.
+* `protected SessionNode CleanNode(SessionNode node)` / `CleanNode(SessionNode node, Boolean fullClean)`: Оставляет только нужные фронтенду поля; при `fullClean` отбрасывает `waitAnswer`, `success`, `interrupted`.
 * `public void UpdateNode(SessionNode node)`: Обновляет данные узла в памяти и синхронизирует их с UI.
 * `public SessionNode getActive()`: Возвращает активный узел.
 * `public List<SessionNode> getHistory()`: Возвращает историю сессии.
 * `public void setTitle(String newTitle)`: Устанавливает заголовок сессии и обновляет имя вкладки TopComponent.
 * `public Storage info()`: Возвращает метаданные сессии и проекта.
+* `public String getTtile()`: Возвращает заголовок сессии.
+* `public void setThread(Thread newThread)`: Регистрирует фоновый поток обработки.
+* `public void attachFileToChat(String fileURI)`: Сокращает URI и передаёт файл в UI (`attachFile`).
+* `public void SaveToFile(File file)`: Сохраняет сессию в JSON (`Project`, `History`, `Last`).
+* `public Storage getModelsActive()`: Возвращает статусы моделей для компании сессии.
+* `public void UpdateModelsActiveUI()`: Передаёт эти статусы в UI (`jsonUpdateModelsActive`).
+* `protected void CheckForNotice(SessionNode node)`: После завершения или ошибки запроса показывает уведомление через `SparkyNotifier`, если чат не активен.
+* `protected static String fmtJSCaller(String fn, String json)`: Формирует экранированный вызов `window.Handler.<fn>(...)`.
 
 #### `JSBridge`
 Класс-мост для вызовов из JavaScript (WebView) в Java-код плагина.
@@ -404,10 +525,17 @@ AppConfig.get("some/path")
 * `public void openFile(String jsonStr)`: Открывает целевой файл в редакторе NetBeans с позиционированием курсора по каретке.
 * `public void smartBufferCopy(String text)`: Помещает в системный буфер обмена структуру данных, содержащую одновременно Markdown и чистый HTML.
 * `public void copyToClipboard(String text)`: Копирует переданный текст в системный буфер обмена.
-* `public String getModelsList()`: Возвращает JSON-список доступных моделей ИИ.
+* `public String getModelsList()`: Перечитывает настройки и возвращает JSON-список доступных моделей со статусами `modelsActive`.
+* `public void setMeActive()`: Назначает сессию активным чатом.
+* `public void openURI(String uriStr)`: Открывает файловую ссылку или внешний адрес.
+* `public String selectFile()`: Показывает диалог выбора файла и возвращает сокращённый URI.
+* `public void saveSession()`: Показывает диалог сохранения и записывает сессию в `.json`.
 
 ### `ProjectTopComponent`
-Интерактивное окно отображения ментальной карты и настроек проекта. Наследует `JavaFxWindow`, хостит `WebView` с `project.html`.
+Интерактивное окно отображения ментальной карты и настроек проекта. Наследует `JavaFxWindow`, хостит `WebView` с `project.html`. Доступно через меню «Window».
+
+* `public ProjectTopComponent()`: Открывает окно для первого открытого проекта IDE.
+* `public ProjectTopComponent(i_GermanProject project)`: Открывает окно для указанного проекта.
 
 #### `ProjectJSBridge` 
 Класс-мост для взаимодействия JavaScript (WebView ментальной карты) с Java-бэкендом плагина.
@@ -415,7 +543,8 @@ AppConfig.get("some/path")
 * `public void openURI(String UriStr)`: Открывает целевой URI в редакторе NetBeans (для файловых ссылок) или в браузере по умолчанию.
 * `public String getEnvironment()`: Возвращает JSON-строку с параметрами окружения.
 * `public String getMapData(String json)`: Запрашивает данные структуры ментальной карты через `MindManager`.
-* `public String saveMapData(String json)`: Сохраняет текущее состояние ментальной карты через `MindManager`.
+* `public String saveMapData(String json)`: Сохраняет карту через `MindManager`; перед первым сохранением в окне делает резервную копию `project_map.md`.
+* `public String selectFile()` / `public String selectFolder()`: Показывают диалог выбора и возвращают сокращённый URI.
 
 ### `TaskListTopComponent`
 Боковая панель со списком проектов. Использует NetBeans Explorer API (`BeanTreeView`) для отображения открытых проектов в виде дерева. Подписывается на события открытия/закрытия проектов в IDE.
@@ -425,15 +554,3 @@ AppConfig.get("some/path")
 
 ### `AppHTML`
 Подготовщик контента для WebView. Читает HTML-шаблоны, патчит пути к ресурсам (`${baseUrl}`) и динамически применяет текущую тему NetBeans через замену CSS-переменных. Единственный потребитель ключей из `AppConfig.SystemData`.
-
----
-
-## 🌐 Front-end Layer (HTML/JS)
-
-### `chat.html`
-Базовый контейнер для WebView. Хранит CSS-переменные темы (заполняются через `AppHTML`), подключает стили (`reset.css`, `chat.css`) и скрипты (jQuery, `handler_chat.js`). `<body>` пустой — весь интерфейс генерируется динамически.
-
-### `handler_chat.js`
-Основной движок UI. Строит DOM с нуля, обрабатывает ввод и связывается с Java-бэкендом.
-* **`MainHandler`**: Точка входа. Создаёт каркас страницы (header, content, footer с полем ввода и кнопкой). Прокси-обёртка для вызовов `window.Backend` (`requestToAPI`, `writeToConsole`).
-* **`RequestHandler`**: Жизненный цикл одного сообщения. Генерирует GUID, рендерит блок `.question-n-answer`, отображает `stages` в виде `<ul>`, управляет состояниями `waitAnswer` и `error`.
