@@ -11,7 +11,9 @@
 /* --- Системные переменные из :root NetBeans --- */
 /* UI Colors (Панели, кнопки, скроллы) */
 /* Цвет выделения в списках/меню/кнопках */
+/* Цвет выделения в списках/меню/кнопках */
 /* Editor Colors (Основа редактора кода) */
+/* Цвет выделения текста в редакторе */
 /* Цвет выделения текста в редакторе */
 /* Syntax Highlighting (Подсветка синтаксиса для вывода кода/логов) */
 /* Классы, интерфейсы, типы */
@@ -257,7 +259,7 @@ html, body {
       border-color: var(--nb-ui-active); }
     .theme-netbeans jmnode.selected {
       background-color: var(--nb-edit-selection) !important;
-      color: var(--nb-edit-fg) !important;
+      color: var(--nb-edit-selection-fg) !important;
       border-color: var(--nb-ui-active) !important;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important; }
   .theme-netbeans jmnodes canvas {
@@ -268,8 +270,12 @@ jmnode {
   jmnode .mm-node-body {
     display: flex;
     flex-direction: row;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.5em; }
+    jmnode .mm-node-body.top-align {
+      align-items: flex-start; }
+      jmnode .mm-node-body.top-align .mm-node-layout *:first-child {
+        padding-top: 0.07em; }
   jmnode .mm-node-layout {
     display: flex;
     flex-direction: column;
@@ -304,7 +310,8 @@ jmnode {
       position: static; }
   jmnode .mm-node-badges {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     font-size: 1.2em;
     gap: 0.2em; }
     jmnode .mm-node-badges .mm-badge .icon + .label {
@@ -560,7 +567,9 @@ jmnode {
   border-radius: 5px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   font-size: var(--nb-ui-font-size);
-  padding: 0; }
+  padding: 0;
+  max-height: 100%;
+  overflow-y: auto; }
   .csl74-menu-container .csl74-menu-list {
     list-style: none;
     margin: 0.4em 0;
@@ -810,6 +819,10 @@ jmnode {
   .csl-window-frame .speed-button:hover, .csl-window-frame .tool-button:hover, .csl-window-frame button:hover {
     background: var(--nb-ui-border); }
 
+.csl74-menu-item:hover {
+  background-color: var(--nb-ui-active);
+  color: var(--nb-ui-active-fg) !important; }
+
 /* редактор полей */
 .mm-node-fields-editor {
   min-width: 60vw;
@@ -952,7 +965,8 @@ jmnode {
       .csl74-tabs .csl74-tabs-nav .csl74-tabs-item.is-active, .csl74-tabs .csl74-tabs-nav .csl74-tabs-item.active {
         background: var(--nb-edit-bg); }
       .csl74-tabs .csl74-tabs-nav .csl74-tabs-item:hover {
-        background: var(--nb-ui-active); }
+        background: var(--nb-ui-active);
+        color: var(--nb-ui-active-fg); }
   .csl74-tabs .csl74-tabs-panels {
     background: var(--nb-edit-bg);
     color: var(--nb-edit-fg);
@@ -1018,6 +1032,51 @@ body {
       border: none;
       min-height: 6em;
       width: 100%; }
+
+.context-menu {
+  font-size: 0.8rem;
+  position: absolute;
+  z-index: 10000;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  background-color: var(--nb-ui-panel);
+  border: 1px solid var(--nb-ui-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  padding: 4px;
+  gap: 2px;
+  min-width: 16px; }
+  .context-menu .delimiter {
+    font-size: inherit;
+    width: 4px;
+    margin-right: 4px;
+    height: 1.2em;
+    align-self: center;
+    border-right: 4px dotted var(--nb-ui-fg);
+    flex-grow: 0;
+    flex-shrink: 0; }
+  .context-menu .mm-tool-button {
+    font-size: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 0.4em 0.8em;
+    text-align: left;
+    background: var(--nb-ui-bg);
+    border: 1px solid var(--nb-ui-border);
+    color: var(--nb-ui-fg);
+    cursor: pointer;
+    border-radius: 5px; }
+    .context-menu .mm-tool-button:hover {
+      background-color: var(--nb-ui-border); }
+    .context-menu .mm-tool-button .icon {
+      font-size: 1.1em; }
+    .context-menu .mm-tool-button .label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 250px; }
 
 .num-icon {
   font-weight: normal;

@@ -17,7 +17,7 @@ class BaseNodeView {
 	static decorate(node, nodeElement) {
 		//console.clear();
 		const meta = node.data.data;
-		console.info(meta);
+		//console.info(meta);
 		const originalText = node.topic;
 		nodeElement.innerHTML = `<div class="mm-node-title">${originalText}</div>`;
 		const $node = $(nodeElement);
@@ -31,16 +31,16 @@ class BaseNodeView {
 		if (!meta || !meta.type) {
 			meta.type = 'default';
 		}
-		
+    		
 		$node.addClass(`type-${meta.type}`);
 		if (typeof(meta.date) == 'string') {
 			$('<div>', {
-				'class': 'mm-node-dates',
+				'class': 'mm-node-dates'
 			}).SmartTime(meta.date, {withTime: false}).appendTo($node);
 		}
 		if (typeof(meta.datetime) == 'string') {
 			$('<div>', {
-				'class': 'mm-node-dates',
+				'class': 'mm-node-dates'
 			}).SmartTime(meta.datetime, {withTime: true}).appendTo($node);
 		}
 		if (meta && typeof(meta.dates) === 'object' && (meta.dates.start || meta.dates.end)) {
@@ -95,6 +95,9 @@ class BaseNodeView {
 						const $body = $('<div class="mm-node-body"></div>').appendTo($node);
 						const $layout = $('<div class="mm-node-layout"></div>').appendTo($body);
 						$node.find('.mm-node-title, .mm-node-dates').appendTo($layout);
+            if ($node.find('.mm-node-dates').exists()) {
+              $body.addClass('top-align');
+            }
 						$body.prepend($badgeContainer);
 					}
 				}
@@ -318,6 +321,8 @@ class BaseNodeView {
 			nodeElement.trigger('node:changed', [this.node]);
 		}
 
+    const fnScroll = window?.App?.ProjectMapManager?.scrollNodeToView;
+    if (typeof(fnScroll) == 'function') fnScroll.call(window?.App?.ProjectMapManager, this.node);
 		this.updateStatesUI();
 	}
 

@@ -11,7 +11,9 @@
 /* --- Системные переменные из :root NetBeans --- */
 /* UI Colors (Панели, кнопки, скроллы) */
 /* Цвет выделения в списках/меню/кнопках */
+/* Цвет выделения в списках/меню/кнопках */
 /* Editor Colors (Основа редактора кода) */
+/* Цвет выделения текста в редакторе */
 /* Цвет выделения текста в редакторе */
 /* Syntax Highlighting (Подсветка синтаксиса для вывода кода/логов) */
 /* Классы, интерфейсы, типы */
@@ -172,7 +174,7 @@ body {
     margin-left: -0.2rem;
     margin-top: -1.3em; }
   #banner #plugin-version {
-    margin-top: 0.2rem;
+    margin-top: 0.4rem;
     font-size: 0.9rem; }
   #banner #plugin-copyright {
     font-size: 0.9rem;
@@ -400,7 +402,9 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
   border-radius: 5px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   font-size: var(--nb-ui-font-size);
-  padding: 0; }
+  padding: 0;
+  max-height: 100%;
+  overflow-y: auto; }
   .csl74-menu-container .csl74-menu-list {
     list-style: none;
     margin: 0.4em 0;
@@ -442,6 +446,42 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
     margin: 0.4em 0;
     padding: 0;
     pointer-events: none; }
+
+.header .csl74-select {
+  background: var(--nb-ui-bg); }
+  .header .csl74-select .csl74-select-value {
+    color: var(--nb-ui-fg); }
+    .header .csl74-select .csl74-select-value .icon {
+      color: inherit;
+      background-color: inherit; }
+
+.csl74-menu-container {
+  box-sizing: border-box; }
+  .csl74-menu-container .csl74-menu-list .csl74-menu-item {
+    border-right: 4px solid transparent; }
+    .csl74-menu-container .csl74-menu-list .csl74-menu-item.selected {
+      border-right-color: var(--nb-syntax-comment);
+      color: var(--nb-syntax-comment); }
+  .csl74-menu-container .models-list .models-item {
+    padding-left: 1em;
+    padding-right: 1em;
+    position: relative; }
+    .csl74-menu-container .models-list .models-item .label-block, .csl74-menu-container .models-list .models-item .state-block {
+      display: flex;
+      flex-direction: column;
+      line-height: 1; }
+      .csl74-menu-container .models-list .models-item .label-block .underline, .csl74-menu-container .models-list .models-item .state-block .underline {
+        font-size: 0.7em;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5em; }
+        .csl74-menu-container .models-list .models-item .label-block .underline .note, .csl74-menu-container .models-list .models-item .label-block .underline .time, .csl74-menu-container .models-list .models-item .state-block .underline .note, .csl74-menu-container .models-list .models-item .state-block .underline .time {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          max-width: 15em; }
+    .csl74-menu-container .models-list .models-item .state-block {
+      align-items: flex-end; }
 
 /* стили csl74-menu */
 /* Базовые переменные палитры NetBeans с фолбеками */
@@ -682,7 +722,6 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
       list-style: none;
       padding-left: 2.5em; }
       .question-n-answer .answer .stages li {
-        color: var(--nb-syntax-keyword);
         list-style: none;
         position: relative; }
         .question-n-answer .answer .stages li:before {
@@ -699,6 +738,10 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
           color: green;
           font-size: 1em;
           line-height: 1.3em; }
+        .question-n-answer .answer .stages li.corrupted:before {
+          content: '❌';
+          font-size: 0.85em;
+          line-height: 1.3em; }
         .question-n-answer .answer .stages li.process:before {
           content: '';
           width: 1.5em;
@@ -708,6 +751,63 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
           background-position: center center;
           background-repeat: no-repeat;
           background-size: contain; }
+        .question-n-answer .answer .stages li.summary .stage-title {
+          color: var(--nb-edit-fg); }
+        .question-n-answer .answer .stages li .stage-title {
+          color: var(--nb-syntax-keyword);
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.5em; }
+          .question-n-answer .answer .stages li .stage-title .toolbar {
+            margin: 0;
+            font-size: 1rem; }
+            .question-n-answer .answer .stages li .stage-title .toolbar button {
+              padding: 0;
+              border: 1px solid var(--nb-ui-border);
+              height: 1.2em;
+              width: 1.3em;
+              align-items: center;
+              justify-content: center; }
+              .question-n-answer .answer .stages li .stage-title .toolbar button > * {
+                font-size: 0.8em; }
+        .question-n-answer .answer .stages li ul {
+          margin-left: 1.5em; }
+        .question-n-answer .answer .stages li .stage-summary {
+          color: var(--nb-syntax-comment);
+          font-style: italic; }
+          .question-n-answer .answer .stages li .stage-summary.code {
+            font-family: "Roboto Slab", "Victor Mono", "Courier New", "Monaco", monospace;
+            font-size: 0.9em;
+            white-space: pre-line;
+            font-style: normal; }
+        .question-n-answer .answer .stages li .stage-needs li > span:first-child {
+          font-family: "Roboto Slab", "Victor Mono", "Courier New", "Monaco", monospace; }
+          .question-n-answer .answer .stages li .stage-needs li > span:first-child:before {
+            content: '[  ';
+            font-size: 0.8em;
+            white-space: pre; }
+          .question-n-answer .answer .stages li .stage-needs li > span:first-child:after {
+            content: '  ]';
+            font-size: 0.8em;
+            white-space: pre; }
+        .question-n-answer .answer .stages li .stage-needs li > span:not(:first-child) {
+          font-style: italic; }
+        .question-n-answer .answer .stages li .stage-needs li.payloaded > span:first-child:after {
+          content: "  ]:  "; }
+      .question-n-answer .answer .stages + .text {
+        margin-top: 0.8em;
+        padding-top: 0.4em;
+        border-top: 1px solid var(--nb-ui-border); }
+      .question-n-answer .answer .stages:not(.expanded) button.roll-up {
+        display: none; }
+      .question-n-answer .answer .stages:not(.expanded) li .stage-summary, .question-n-answer .answer .stages:not(.expanded) li .stage-needs, .question-n-answer .answer .stages:not(.expanded) li.summary:not(:first-child) {
+        display: none; }
+      .question-n-answer .answer .stages.expanded button.roll-up {
+        display: flex; }
+      .question-n-answer .answer .stages.expanded button.roll-down {
+        display: none; }
     .question-n-answer .answer .error {
       padding-top: 0.4em;
       border-left: 6px solid darkred;
@@ -848,6 +948,10 @@ p, ul, ol, li, h1, h2, h3, h4, h5, h7 {
   border: 1px solid var(--nb-ui-border); }
   .csl-window-frame .speed-button:hover, .csl-window-frame .tool-button:hover, .csl-window-frame button:hover {
     background: var(--nb-ui-border); }
+
+.csl74-menu-item:hover {
+  background-color: var(--nb-ui-active);
+  color: var(--nb-ui-active-fg) !important; }
 
 .csl-window-frame {
   padding: 0;

@@ -40,6 +40,7 @@ function SysMessage(param){
 	this.Render = Render.bind(this);
 }
 function RequestHandler(param){
+  $('#banner').destroy();
 	console.group('RequestHandler');
 	//console.log('param', param);
 	var defaultData = {
@@ -110,12 +111,10 @@ RequestHandler.prototype = {
 	toJson: function(){
 		return JSON.stringify(this.data);
 	},
-	Render: function(data){
+	Render: function(dataparam){
 		//console.clear();
 		console.group('RequestHandler.Render()');
-		if (typeof(data) === 'undefined') {
-			data = this.data;
-		}
+    var data = clone(typeof(dataparam) === 'undefined' ? this.data : dataparam);
 		var selector = '#'+data.guid;
 		console.log('selector', selector);
 		console.log('data', data);
@@ -179,6 +178,86 @@ RequestHandler.prototype = {
 			$answer = $('<div>', {class: 'answer'}).appendTo(block);
 		} else {
 			$answer.empty();
+		}
+    if (typeof(data.chat_summary) != 'undefined') {
+      if (typeof(data.stages) != 'object') {
+        data.stages = [];
+      }
+      data.stages.push({
+        title: crazy74.lang.get('chat', 'chat_summary'),
+        state: 'summary',
+        summary: data.chat_summary
+      });
+    }
+    //console.clear();
+		console.log('data.stages', data.stages);
+		if (typeof(data.stages) === 'object') {
+      var toolbar = false;
+			const $stages = $('<ul>',{class:'stages'}).appendTo($answer);
+      const renderStage = function(stage){
+				const $li = $('<li>', {class: stage.state}).appendTo($stages);
+        const title = $('<div>', {class:'stage-title'}).appendTo($li);
+        $('<span>').text(stage.title).appendTo(title);
+        function preparedLI(){
+          if (toolbar === false) {
+            toolbar = $('<div>', {class: 'toolbar'}).appendTo($stages.find('.stage-title').first());
+            $('<button>',{type: 'button', class: 'toggle-expanded roll-down', title: App.label('button', 'roll-down')}).html('<span class="mif-chevron-thin-down"></span>').appendTo(toolbar);
+            $('<button>',{type: 'button', class: 'toggle-expanded roll-up', title: App.label('button', 'roll-up')}).html('<span class="mif-chevron-thin-up"></span>').appendTo(toolbar);
+            toolbar.on('click','.toggle-expanded', function(e){
+              e.preventDefault();
+              $stages.toggleClass('expanded');
+            });
+          }
+          return $li;
+        }
+        function adaptiveValue($el, value){
+          $el.text(value);
+          if (typeof(value) == 'object') {
+            try {
+              const encoded = JSON.stringify(value);
+              //$el.empty();
+              //$('<code>').text(encoded).appendTo($el);
+              $el.addClass('code');
+              $el.text(encoded);
+            } catch (e){}
+          }
+        }
+        if (typeof(stage.needs) == 'object') {
+          const $needs = $('<ul>',{class:'stage-needs'}).appendTo(preparedLI());
+          for (let i in stage.needs) {
+            const key = stage.needs[i];
+            const li = $('<li>').appendTo($needs);
+            $('<span>', {
+              title: key,
+              //text: '[ '+crazy74.string.strcut(key)+' ]'
+              text: crazy74.string.strcut(key)
+            }).appendTo(li);
+            if (stage?.payload && typeof(stage?.payload[key]) == 'string') {
+              const payload = stage?.payload[key];
+              li.addClass('payloaded');
+              $('<span>', {
+                text: payload/*,
+                text: crazy74.string.strcut(payload)*/
+              }).appendTo(li);
+              //console.log(key, payload, payload.indexOf('error:'));
+              if (payload.indexOf('error:') >= 0) {
+                li.addClass('corrupted');
+              }
+              if (payload.indexOf('delivered') == 0) {
+                li.addClass('done');
+              }
+            }
+          }
+        }
+        if (typeof(stage.summary) != 'undefined') {
+          const summary = $('<div>',{class:'stage-summary'}).appendTo(preparedLI());
+          adaptiveValue(summary, stage.summary);
+        }
+        //$stages.addClass('expanded');
+      };
+			for (var i in data.stages) {
+        renderStage(data.stages[i]);
+			}
 		}
 		console.log('data.answer', data.answer);
 		if (typeof(data.answer) == 'string') {
@@ -247,14 +326,6 @@ RequestHandler.prototype = {
           }
 				}
 			}());
-		}
-		console.log('data.stages', data.stages);
-		if (typeof(data.stages) === 'object') {
-			var $stages = $('<ul>',{class:'stages'}).appendTo($answer);
-			for (var i in data.stages) {
-				var stage = data.stages[i];
-				$('<li>', {class: stage.state}).text(stage.title).appendTo($stages);
-			}
 		}
 		console.log('data.waitAnswer', data.waitAnswer);
 		console.log('data.success', data.success);
@@ -387,6 +458,7 @@ FilesContainer.prototype.Render = function(){
 
 function MainHandler(){
   const that = this;
+  this.modelsActive = {};
   this.files = new FilesContainer();
 	$('body').empty();
   $('body').addClass('cls74-control');
@@ -396,9 +468,9 @@ function MainHandler(){
     $('<div>').appendTo('#banner');
     const p_Info = $('<div>').appendTo('#banner');
     $('<div>',{id:'sparky-face'}).appendTo(p_Info);
-    $('<div>',{id:'plugin-name'}).text(crazy74.lang.get('plugin','name')).appendTo(p_Info);
-    $('<div>',{id:'plugin-version'}).text(crazy74.lang.get('plugin','version')).appendTo(p_Info);
-    $('<div>',{id:'plugin-note'}).text(crazy74.lang.get('plugin','note')).appendTo(p_Info);
+    $('<div>',{id:'plugin-name'}).html(crazy74.lang.get('plugin','name')).appendTo(p_Info);
+    $('<div>',{id:'plugin-version'}).html(crazy74.lang.get('plugin','version')).appendTo(p_Info);
+    $('<div>',{id:'plugin-note'}).html(crazy74.lang.get('plugin','note')).appendTo(p_Info);
     const copyright = $('<div>',{id:'plugin-copyright'}).appendTo(p_Info);
     $('<span>',{
       class: 'fa fa-copyright',
@@ -456,7 +528,10 @@ function MainHandler(){
 				$('<option>',{value:key}).html(data.list[key]).appendTo('#model-select');
 			}
 			$('#header-selectmodel-anchor').destroy();
-      $('#model-select').csl74Select({items:data.Models});
+      $('#model-select').csl74Select({
+        customClass: 'models',
+        items:data.Models
+      });
 			if (typeof(data.default) != 'undefined') {
 				$('#model-select').val(data.default).trigger('change');
 			}
@@ -611,17 +686,48 @@ function MainHandler(){
 							'</file_patch>' +
 							'<p>Примени правку, и Java найдет этот кусок в районе 333-го символа, даже если строки немного сместились.</p>'
 		}
-	);
-	this.NewRequest({
+	);*/
+	/*this.NewRequest({
 		success: true,
-		interrupted: true,
+		interrupted: false,
 		request: 'тестовое сообщение',
 		metadata: {
 			model_version: 'gemini-3.5-flash',
 			tokens_prompt: 33200,
 			tokens_answer: 3554,
 			tokens_total: 45689
-		}
+		},
+    stages: [
+      {
+        title: 'test with needs',
+        "state": "done",
+        summary: 'Тест запроса ресурсов',
+        needs:['file://~project/:tree', 'file://~project/:tree111', 'ide://~netbeans/opened_tabs'],
+        payload: {
+          'file://~project/:tree':'error: asd asdasda adadasd asddad',
+          'ide://~netbeans/opened_tabs': 'delivered',
+          'file://~project/:tree111': 'not delivered'
+        }
+      },
+      {
+        title: 'test',
+        summary: {
+          "found": [
+            "Лимит RequestPart введен как защита от разрастания дерева проекта",
+            "Проблема требует исправления в алгоритме обхода FileTree, а не только в транспорте"
+          ]
+        }
+      },
+      {
+        title: 'test empty'
+      }
+    ],
+    'chat_summary': {
+          "found": [
+            "Лимит RequestPart введен как защита от разрастания дерева проекта",
+            "Проблема требует исправления в алгоритме обхода FileTree, а не только в транспорте"
+          ]
+        }
 	}
 	);*/
 	$('body').removeClass('loading');
@@ -703,10 +809,78 @@ MainHandler.prototype = {
 		}
 	},
 	getModelsList: function(callback){
+    const that = this;
+    const Renderer = function (item, opts, $trigger) {
+      const $li = this.super(item, opts, $trigger);
+      const key = item?.value;
+      if (!key) return $li;
+      (function addNote(){
+        if (!item?.note) return;
+        const block = $li.find('.csl74-menu-label');
+        if (!block.exists()) return;
+        block.wrapInner('<span>');
+        block.addClass('label-block');
+        const bottomBlock = $('<span>',{class:'underline'}).appendTo(block);
+        $('<span>',{class:'note', title: item.note}).text(item.note).appendTo(bottomBlock);
+      })();
+      (function addState(){
+        if (typeof(that.modelsActive[key]) === 'undefined') return;
+        const model = that.modelsActive[key];
+        if (!model?.time || !model?.code) return;
+        const block = $('<span>',{class: 'state-block'}).appendTo($li);
+        switch (model?.code) {
+          case 'error_connection':
+            $('<span>', {
+              class: 'csl74-menu-icon state-icon fa fa-chain-broken',
+              title: crazy74.lang.get('model_state', model?.code)
+            }).appendTo(block);
+            break;
+          case 'quota_exceeded':
+            $('<span>', {
+              class: 'csl74-menu-icon state-icon fa fa-battery-empty',
+              title: crazy74.lang.get('model_state', model?.code)
+            }).appendTo(block);
+            break;
+          case 'high_demand':
+            $('<span>', {
+              class: 'csl74-menu-icon state-icon fa fa-exclamation-circle',
+              title: crazy74.lang.get('model_state', model?.code)
+            }).appendTo(block);
+            break;
+          default:
+            $('<span>', {
+              class: 'csl74-menu-icon state-icon fa fa-check',
+              title: crazy74.lang.get('model_state', model?.code)
+            }).appendTo(block);
+            break;
+        }
+        const bottomBlock = $('<span>',{class:'underline'}).appendTo(block);
+        $('<span>',{class:'time'}).text(crazy74.date.fmtAgo(model.time)).appendTo(bottomBlock);
+      })();
+      return $li;
+    };
 		function getData(data){
 			let res = {list:data.list};
-			if (typeof(data?.default) !== 'udefined') {
+			if (typeof(data?.default) !== 'undefined') {
 				res.default = data.default;
+			}
+			let lastModel = null;
+			let lastTime = -1;
+			if (typeof(that.modelsActive) === 'object' && that.modelsActive !== null) {
+				for (let key in that.modelsActive) {
+					if (!Object.prototype.hasOwnProperty.call(that.modelsActive, key)) continue;
+					if (!data?.list || !Object.prototype.hasOwnProperty.call(data.list, key)) continue;
+					let item = that.modelsActive[key];
+					if (!item?.time) continue;
+					let timeMs = Date.parse(item.time);
+					if (!isNaN(timeMs) && timeMs > lastTime) {
+						lastTime = timeMs;
+						lastModel = key;
+					}
+				}
+			}
+			if (lastModel !== null) {
+				res.default = lastModel;
 			}
 			if (typeof(data?.Models) === 'object') {
 				res.Models = [];
@@ -714,6 +888,8 @@ MainHandler.prototype = {
 					let row = crazy74.array.clone(data.Models[key]);
 					row.value = key;
 					row.label = data.Models[key]?.title || key;
+          //row.icon = 'mif-stackoverflow';
+          row.render = Renderer;
 					res.Models.push(row);
 				}
 				res.Models.sort((a, b) => {
@@ -721,6 +897,15 @@ MainHandler.prototype = {
 					let provB = b.provider || '';
 					if (provA !== provB) {
 						return provA.localeCompare(provB);
+					}
+					let grpA = a.group || '';
+					let grpB = b.group || '';
+					if (grpA !== grpB) {
+						if (grpA === 'latest') return -1;
+						if (grpB === 'latest') return 1;
+						if (!grpA) return -1;
+						if (!grpB) return 1;
+						return grpA.localeCompare(grpB);
 					}
 					let parseVer = (val) => {
 						if (val.includes('latest')) return [999, 0, 0];
@@ -739,13 +924,17 @@ MainHandler.prototype = {
 
 				let sortedModelsWithSeparators = [];
 				let currentProvider = null;
+				let currentGroup = null;
 				for (let i = 0; i < res.Models.length; i++) {
 					let model = res.Models[i];
+					let modelGroup = model.group || '';
 					if (currentProvider === null) {
 						currentProvider = model.provider;
-					} else if (model.provider !== currentProvider) {
+						currentGroup = modelGroup;
+					} else if (model.provider !== currentProvider || modelGroup !== currentGroup) {
 						sortedModelsWithSeparators.push("-");
 						currentProvider = model.provider;
+						currentGroup = modelGroup;
 					}
 					sortedModelsWithSeparators.push(model);
 				}
@@ -755,6 +944,9 @@ MainHandler.prototype = {
 		}
 		try {
 			var list = JSON.parse(window.Backend.getModelsList());
+			if (typeof(list?.modelsActive) === 'object' && list.modelsActive !== null) {
+				this.modelsActive = list.modelsActive;
+			}
 			if (typeof(callback) == 'function') {
 				callback.call(this, getData(list));
 			}
@@ -806,6 +998,14 @@ MainHandler.prototype = {
 	NewRequest: function(text){
 		var handler = new RequestHandler(text);
 		return handler.data;
+	},
+	jsonUpdateModelsActive: function(text){
+		try {
+      this.modelsActive = JSON.parse(text);
+    } catch (e){
+      this.modelsActive = {};
+    }
+    //console.info('modelsActive', this.modelsActive);
 	},
 	jsonNewRequest: function(){
 		return JSON.stringify(this.NewRequest.apply(this, arguments));
@@ -972,5 +1172,11 @@ $(document).on('startWork', function () {
 		window.Handler = new MainHandler();
 		//window.Handler.writeToConsole('Frontend готов');
 		$('body').removeClass('loading');
+    /*window.Handler.jsonUpdateModelsActive(JSON.stringify({
+      'gemini-flash-latest': { code: 'error_connection', time: '2026-12-12T22:38:01.393931600Z' },
+      'gemini-2.5-flash': { code: 'quota_exceeded', time: '2026-12-12T22:39:01.393931600Z' },
+      'gemini-3.7-flash': { code: 'high_demand', time: '2026-12-12T22:36:01.393931600Z' },
+      'php-emulate': { code: 'normal', time: '2026-12-12T22:36:01.393931600Z' }
+    }));*/
 	});
 });

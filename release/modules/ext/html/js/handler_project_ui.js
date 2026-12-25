@@ -13,8 +13,10 @@ const MapUiConfig = {
 		inspector_edit_date: 'csl74-icon icon-date',
 		inspector_add_custom: 'mif-tag',
 		inspector_add_url: 'mif-link',
+		inspector_attached_urls: 'mif-link',
 		inspector_add_link: 'mif-attachment',
 		inspector_add_file: 'mif-attachment',
+		inspector_attached_files: 'mif-attachment',
 		inspector_add_folder: 'mif-folder',
 		type_group: 'mif-widgets',
 		type_milestone: 'mif-flag',
@@ -753,23 +755,38 @@ $.fn.fieldsEditor = function () {
 		e.stopPropagation();
 
 		const currentTopic = nodeView.buffer?.topic || nodeView.node?.topic || MapUiConfig.getText('fields_editor_title') || 'Данные';
+    
+    let position = [
+      {
+        my: 'right top',
+        at: 'right bottom',
+        of: $icon
+      },
+      {
+        my: 'bottom',
+        at: 'top',
+        of: '#bottom-panel'
+      }
+    ];
+    const $contextMenu = $icon.closest('.context-menu');
+    if ($contextMenu.exists()) {
+      const node = pm.jm.get_selected_node();
+      const $node = $(node?._data?.view?.element);
+      const $anchor = $node ? $node : $contextMenu;
+      position = [
+        {
+          my: 'left top',
+          at: 'left bottom+5',
+          of: $anchor
+        }
+      ];
+    }
 
 		const win = $.csl74Window({
 			icon: 'mif-menu',
 			title: currentTopic,
 			withBackDrop: true,
-			position: [[
-					{
-						my: 'right top',
-						at: 'right bottom',
-						of: $icon
-					},
-					{
-						my: 'bottom',
-						at: 'top',
-						of: '#bottom-panel'
-					}
-				], {collision: 'flipfit', within: window}]
+			position: [position, {collision: 'flipfit', within: window}]
 		});
 
 		const $fieldspanel = $('<div>', { class: 'fields-editor-fields' });

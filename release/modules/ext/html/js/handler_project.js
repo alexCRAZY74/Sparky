@@ -203,8 +203,9 @@ class ProjectMapManager {
 		if (node) {
 			this.isDirty = true;
 			this.jm.select_node(newNodeId);
-			this.scrollNodeToView(node);
 			this.updateStatesUI();
+			//this.scrollNodeToView(node);
+      setTimeout(()=>this.scrollNodeToView(node),100);
 		}
 	}
 	
@@ -261,17 +262,23 @@ class ProjectMapManager {
 			}
 		}.bind(this));
 	}
-	
+  
 	initCanvasPan() {
 		const container = document.querySelector('.jsmind-inner');
 		if (!container) return;
-
+    
+    if (!window?.Backend?.blockContextMenu) {
+      container.addEventListener('contextmenu', (e) => this.nodeContextMenu(e));
+    }
+    
 		let isDown = false;
 		let wasDragging = false;
 		let startX, startY, scrollLeft, scrollTop;
 
 		container.addEventListener('mousedown', (e) => {
-			if (e.target.closest('jmnode') || e.target.closest('jmexpander')) return;
+			if (e.target.closest('jmnode') || e.target.closest('jmexpander')) {
+        return;
+      }
 			isDown = true;
 			wasDragging = false;
 			container.style.cursor = 'grabbing';
@@ -281,6 +288,10 @@ class ProjectMapManager {
 			scrollLeft = container.scrollLeft;
 			scrollTop = container.scrollTop;
 		});
+
+		/*container.addEventListener('contextmenu', (e) => {
+      this.nodeContextMenu(e);
+		});*/
 
 		container.addEventListener('mouseleave', () => {
 			isDown = false;
@@ -330,6 +341,109 @@ class ProjectMapManager {
 		});
 	}
 		
+  nodeContextMenu(e) {
+    let $node = $(e.target).closest('jmnode');
+
+    let node;
+    if ($node.exists()) {
+      const nodeId = $node.attr('nodeid');
+      node = this.jm.get_node(nodeId);
+      this.jm.select_node(nodeId);
+      this.updateStatesUI();
+    } else {
+      node = this.jm.get_selected_node();
+      $node = $(node?._data?.view?.element);
+    }
+    if (!node || !$node || !$node.length) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const $existingMenu = $('.context-menu');
+    const isSameNode = $existingMenu.exists() && $existingMenu.data('node-id') === node.id;
+    $existingMenu.destroy();
+    if (isSameNode) return;
+
+    const $menu = $('<div>', { 'class': 'context-menu' })
+      .data('node-id', node.id)
+      .appendTo('body');
+    $('<span>', {class:'delimiter'}).appendTo($menu);
+
+    const openURI = (uri) => {
+      try { window.Backend.openURI(uri); } catch (err) {}
+    };
+
+    // Удалить узел с подтверждением
+    if (!node.isroot) {
+      const $btnRemove = $menu.mapAddToolButton('remove_node');
+      $btnRemove.AddConfirm('remove_node_confirm', {
+        position: [[{
+          my: 'left top',
+          at: 'left bottom',
+          of: $btnRemove
+        }], {
+          collision: 'flipfit',
+          within: window
+        }]
+      }, () => {
+        this.removeNodeAction();
+        $menu.destroy();
+      });
+    }
+
+    // Добавить узел
+    $menu.mapAddToolButton('add_node', () => {
+      this.addNodeAction();
+      $menu.destroy();
+    });
+
+    // Пришпиленные действия и метки из meta
+    const meta = node.data?.data || {};
+
+    if (typeof meta.note === 'string') {
+      $menu.mapAddToolButton('inspector_note')
+        .noteEditor();
+    }
+
+    const addUriItems = (uriData, btnType, labelPrefix) => {
+      const uris = Array.isArray(uriData) ? uriData : (typeof uriData === 'string' && uriData ? [uriData] : []);
+      if (!uris.length) return;
+
+      const $btn = $menu.mapAddToolButton(btnType);
+      $btn.csl74Menu({
+        items: uris.map((uri) => ({
+          value: uri,
+          label: crazy74.string.strcut(uri),
+          title: `${uri}`
+        })),
+        onSelect: (uri) => {
+          openURI(uri);
+          $menu.destroy();
+        }
+      });
+    };
+
+    addUriItems(meta['file-URI'], 'inspector_attached_files');
+    addUriItems(meta['url'], 'inspector_attached_urls');
+    
+    if (!node.isroot) {
+      $menu.mapAddToolButton('inspector_fields').fieldsEditor();
+    }
+
+    $menu.csl74Position({
+      my: 'left top',
+      at: 'left bottom+5',
+      of: $node,
+      collision: 'flipfit'
+    });
+
+    setTimeout(() => {
+      $(document).one('click.contextmenu_close scroll.contextmenu_close', () => {
+        $menu.destroy();
+      });
+    }, 50);
+  }
+	
 }
 
 // ============================================================================
